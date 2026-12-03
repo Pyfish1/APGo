@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  Starter page for a new program. Copy this file to public/<program name>.html,
+  for example public/manage_bookings.html, and its server code goes in
+  server/routes/<program name>.js (see server/routes/view_trips.js for an example).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page title – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>Page title</h1>
+    <p class="subtitle">One line saying what this page is for.</p>
+    <div id="msg" class="message"></div>
+    <div class="card">
+      <!-- page content -->
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      // Who may open this page: 'S' student, 'T' shuttle staff, 'A' administrator
+      const user = await APGo.startPage({ roles: ['S'] });
+      const msg = document.getElementById('msg');
+      try {
+        const data = await APGo.api('/api/program_name');
+        // draw data on the page
+      } catch (err) {
+        APGo.showMessage(msg, err.message);
+      }
+    })();
+  </script>
+</body>
+</html>

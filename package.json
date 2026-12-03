@@ -1,0 +1,22 @@
+{
+  "name": "apgo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web-based bus ticket booking system with real-time seat availability for APU's Campus Connect shuttle service",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --no-warnings --watch server.js",
+    "db:init": "node --no-warnings database/init_db.js",
+    "db:reset": "node --no-warnings database/init_db.js --reset"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "qrcode": "^1.5.4"
+  }
+}
