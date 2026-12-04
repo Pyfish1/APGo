@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Program: route_timetable.js – Package 2 Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timetable – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>Shuttle timetable</h1>
+    <p class="subtitle" id="range">Departures for the next 7 days.</p>
+    <div class="card">
+      <form id="form" class="row" novalidate>
+        <div class="field">
+          <label for="from">Starting from</label>
+          <input id="from" name="from" type="date">
+        </div>
+        <div><button class="btn" type="submit">Show</button></div>
+      </form>
+    </div>
+    <div id="msg" class="message" style="margin-top:16px"></div>
+    <div id="routes"></div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage();
+      const e = APGo.escapeHtml;
+      const form = document.getElementById('form');
+      const msg = document.getElementById('msg');
+      form.from.value = APGo.todayIso();
+
+      async function load() {
+        try {
+          const data = await APGo.api('/api/route_timetable?from=' + encodeURIComponent(form.from.value));
+          APGo.showMessage(msg, '');
+          document.getElementById('range').textContent = `Departures from ${APGo.formatDate(data.from)} to ${APGo.formatDate(data.to)}.`;
+          document.getElementById('routes').innerHTML = data.routes.map((r) => {
+            const byDate = {};
+            r.trips.forEach((t) => (byDate[t.date] = byDate[t.date] || []).push(t));
+            const days = Object.keys(byDate);
+            return `
+              <div class="card">
+                <h2 style="margin-top:0">${e(r.name)}</h2>
+                <p class="muted">${e(r.origin)} to ${e(r.destination)}</p>
+                ${days.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Departures</th></tr></thead><tbody>${
+                  days.map((d) => `<tr><td style="white-space:nowrap">${e(APGo.formatDate(d))}</td><td>${
+                    byDate[d].map((t) => t.status === 'Cancelled'
+                      ? `<s class="muted">${e(t.time)}</s>`
+                      : `<span title="${t.seatsRemaining} seats free">${e(t.time)}</span>`).join(' · ')
+                  }</td></tr>`).join('')
+                }</tbody></table></div>` : '<p class="empty">No departures in these 7 days.</p>'}
+              </div>`;
+          }).join('');
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      }
+
+      form.addEventListener('submit', (ev) => { ev.preventDefault(); load(); });
+      load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Program: home.js – Package 2 Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1 id="hello">Welcome</h1>
+    <p class="subtitle">Book your seat before you get to the bus stop.</p>
+    <div id="msg" class="message"></div>
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin-top:0">Your next trip</h2>
+        <div id="booking" class="muted">Loading…</div>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">Find a seat</h2>
+        <p class="muted">See every trip for a route and date, with live seat counts.</p>
+        <a class="btn" href="/view_trips">Find a trip</a>
+        <a class="btn secondary" href="/route_timetable">Timetable</a>
+      </div>
+    </div>
+    <h2>Next departures today</h2>
+    <p id="live" class="live" hidden></p>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Departure</th><th>Route</th><th class="num">Seats remaining</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['S'] });
+      const e = APGo.escapeHtml;
+      const msg = document.getElementById('msg');
+
+      async function load() {
+        try {
+          const data = await APGo.api('/api/home');
+          document.getElementById('hello').textContent = `Welcome, ${data.firstName}`;
+          const b = data.nextBooking;
+          document.getElementById('booking').innerHTML = b
+            ? `<p><strong>${e(b.routeName)}</strong><br>${e(APGo.formatDate(b.date))} at ${e(b.time)} · Seat ${b.seat}</p>
+               <p class="muted">Booking reference ${e(b.ref)}</p>`
+            : '<p>You have no upcoming bookings.</p>';
+          document.getElementById('rows').innerHTML = data.departures.length
+            ? data.departures.map((t) => `
+                <tr>
+                  <td><strong>${e(t.time)}</strong></td>
+                  <td>${e(t.routeName)}</td>
+                  <td class="num">${t.seatsRemaining} / ${t.capacity}</td>
+                  <td><a class="btn small secondary" href="/trip_seats?trip=${e(t.id)}">View seats</a></td>
+                </tr>`).join('')
+            : '<tr><td colspan="4" class="empty">No more departures today.</td></tr>';
+          const live = document.getElementById('live');
+          live.hidden = false;
+          live.textContent = 'Live · updated ' + new Date().toLocaleTimeString();
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      }
+      APGo.every(5, load);
+    })();
+  </script>
+</body>
+</html>

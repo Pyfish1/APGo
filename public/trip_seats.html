@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- Program: trip_seats.js – Package 2 Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seats – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <p><a href="/view_trips">&larr; Back to trips</a></p>
+    <h1 id="title">Seats</h1>
+    <p class="subtitle" id="subtitle"></p>
+    <div id="msg" class="message"></div>
+    <div class="grid" id="content" hidden>
+      <div>
+        <div class="bus">
+          <div class="front">Front of bus · Driver</div>
+          <div class="seats" id="seats"></div>
+        </div>
+        <div class="legend">
+          <span>Free</span><span class="l-taken">Taken</span><span class="l-selected">Your choice</span><span class="l-mine">Your booking</span>
+        </div>
+      </div>
+      <div class="card">
+        <p id="live" class="live"></p>
+        <p><strong id="remaining"></strong></p>
+        <p id="choice" class="muted">Choose a free seat on the map.</p>
+        <a id="book" class="btn" href="#" hidden>Book this seat</a>
+        <p id="book-note" class="hint" hidden>Seat booking is added in Sprint 2 (Package 3).</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const user = await APGo.startPage({ roles: ['S', 'T', 'A'] });
+      const msg = document.getElementById('msg');
+      const seatsEl = document.getElementById('seats');
+      const book = document.getElementById('book');
+      const tripId = new URLSearchParams(location.search).get('trip') || '';
+      let selected = null;
+      let latest = null;
+
+      // Booking page belongs to Package 3; only offer it once it exists.
+      const bookingReady = (await fetch('/book_seat', { method: 'HEAD' })).ok;
+
+      function draw() {
+        const { trip, taken, mySeat } = latest;
+        const canBook = user.type === 'S' && trip.bookable && !mySeat;
+        if (selected && taken.includes(selected)) selected = null; // someone else just took it
+        let html = '';
+        for (let n = 1; n <= trip.capacity; n++) {
+          const cls = n === mySeat ? 'mine' : taken.includes(n) ? 'taken' : n === selected ? 'selected' : '';
+          const disabled = cls === 'mine' || cls === 'taken' || !canBook;
+          html += `<button type="button" class="seat ${cls}" data-seat="${n}" ${disabled ? 'disabled' : ''} aria-label="Seat ${n}">${n}</button>`;
+          if (n % 4 === 2) html += '<div></div>'; // aisle
+        }
+        seatsEl.innerHTML = html;
+
+        document.getElementById('remaining').textContent =
+          trip.status === 'Cancelled' ? 'This trip has been cancelled.' : `${trip.seatsRemaining} of ${trip.capacity} seats free`;
+        const choice = document.getElementById('choice');
+        if (mySeat) choice.textContent = `You have already booked seat ${mySeat} on this trip.`;
+        else if (!trip.bookable) choice.textContent = trip.status === 'Scheduled' ? 'This trip is full.' : `This trip is ${trip.status.toLowerCase()}.`;
+        else if (user.type !== 'S') choice.textContent = 'Only students can book seats.';
+        else choice.textContent = selected ? `Seat ${selected} selected.` : 'Choose a free seat on the map.';
+
+        book.hidden = !(canBook && selected && bookingReady);
+        book.href = `/book_seat?trip=${encodeURIComponent(trip.id)}&seat=${selected}`;
+        document.getElementById('book-note').hidden = !(canBook && selected && !bookingReady);
+      }
+
+      seatsEl.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('.seat');
+        if (!btn || btn.disabled) return;
+        const n = Number(btn.dataset.seat);
+        selected = selected === n ? null : n;
+        draw();
+      });
+
+      async function load() {
+        try {
+          latest = await APGo.api('/api/trip_seats/' + encodeURIComponent(tripId));
+          const t = latest.trip;
+          document.getElementById('title').textContent = `${t.routeName} · ${t.time}`;
+          document.getElementById('subtitle').textContent = `${APGo.formatDate(t.date)} · Bus ${t.busPlate}`;
+          document.getElementById('live').textContent = 'Live · updated ' + new Date(latest.updatedAt).toLocaleTimeString();
+          document.getElementById('content').hidden = false;
+          APGo.showMessage(msg, '');
+          draw();
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      }
+
+      APGo.every(5, load);
+    })();
+  </script>
+</body>
+</html>

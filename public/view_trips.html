@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- Program: view_trips.js – Package 2 Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe) -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Find a trip – APGo</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Find a trip</h1>
+      <p class="subtitle">
+        Choose a route and a travel date. Seats remaining update every 5
+        seconds.
+      </p>
+      <div class="card">
+        <form id="form" class="row" novalidate>
+          <div class="field">
+            <label for="route">Route</label>
+            <select id="route" name="route">
+              <option value="">All routes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="date">Travel date</label>
+            <input id="date" name="date" type="date" />
+          </div>
+          <div><button class="btn" type="submit">Show trips</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div id="msg" class="message"></div>
+        <p id="live" class="live" hidden></p>
+        <div class="table-wrap">
+          <table id="table" hidden>
+            <thead>
+              <tr>
+                <th>Departure</th>
+                <th>Route</th>
+                <th>Bus</th>
+                <th class="num">Seats remaining</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <script src="/js/common.js"></script>
+    <script>
+      (async () => {
+        await APGo.startPage({ roles: ["S", "T", "A"] });
+        const e = APGo.escapeHtml;
+        const form = document.getElementById("form");
+        const msg = document.getElementById("msg");
+        const live = document.getElementById("live");
+        const table = document.getElementById("table");
+        const rows = document.getElementById("rows");
+        let timer = null;
+
+        const params = new URLSearchParams(location.search);
+        form.date.min = APGo.todayIso();
+        form.date.value = params.get("date") || APGo.todayIso();
+
+        try {
+          const { routes } = await APGo.api("/api/view_trips/routes");
+          form.route.insertAdjacentHTML(
+            "beforeend",
+            routes
+              .map((r) => `<option value="${e(r.id)}">${e(r.name)}</option>`)
+              .join(""),
+          );
+          form.route.value = params.get("route") || "";
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+
+        function badge(trip) {
+          if (trip.status === "Cancelled")
+            return '<span class="badge bad">Cancelled</span>';
+          if (trip.status === "Departed")
+            return '<span class="badge muted">Departed</span>';
+          if (trip.seatsRemaining === 0)
+            return '<span class="badge bad">Full</span>';
+          if (trip.seatsRemaining <= 5)
+            return '<span class="badge warn">Few seats left</span>';
+          return '<span class="badge ok">Available</span>';
+        }
+
+        async function load() {
+          const q = new URLSearchParams({
+            date: form.date.value,
+            route: form.route.value,
+          });
+          try {
+            const data = await APGo.api("/api/view_trips?" + q);
+            if (!data.trips.length) {
+              table.hidden = true;
+              live.hidden = true;
+              APGo.showMessage(msg, data.message, "info");
+              return;
+            }
+            APGo.showMessage(msg, "");
+            rows.innerHTML = data.trips
+              .map(
+                (t) => `
+            <tr>
+              <td><strong>${e(t.time)}</strong></td>
+              <td>${e(t.routeName)}</td>
+              <td>${e(t.busPlate)}</td>
+              <td class="num">${t.status === "Cancelled" ? "–" : `${t.seatsRemaining} / ${t.capacity}`}</td>
+              <td>${badge(t)}</td>
+              <td>${t.status === "Cancelled" ? "" : `<a class="btn small secondary" href="/trip_seats?trip=${e(t.id)}">View seats</a>`}</td>
+            </tr>`,
+              )
+              .join("");
+            table.hidden = false;
+            live.hidden = false;
+            live.textContent =
+              "Live · updated " + new Date(data.updatedAt).toLocaleTimeString();
+          } catch (err) {
+            table.hidden = true;
+            live.hidden = true;
+            APGo.showMessage(msg, err.message);
+          }
+        }
+
+        form.addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          history.replaceState(
+            null,
+            "",
+            "?" +
+              new URLSearchParams({
+                route: form.route.value,
+                date: form.date.value,
+              }),
+          );
+          clearInterval(timer);
+          timer = APGo.every(5, load);
+        });
+
+        timer = APGo.every(5, load);
+      })();
+    </script>
+  </body>
+</html>
