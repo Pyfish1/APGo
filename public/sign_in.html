@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Program: sign_in.js – Package 1 Accounts and Security (owner: Isaac Hen Zhi Heng) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <div class="card narrow">
+      <h1>Sign in</h1>
+      <p class="subtitle">Book a seat on the APU Campus Connect shuttle.</p>
+      <div id="msg" class="message"></div>
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="email">Email id</label>
+          <input id="email" name="email" type="email" maxlength="40" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" maxlength="15" autocomplete="current-password" required>
+        </div>
+        <button class="btn block" type="submit">Sign in</button>
+      </form>
+      <div class="links">
+        <a href="/recover_password">Forgot your password?</a>
+        <a href="/sign_up">New student? Sign up</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const user = await APGo.startPage();
+      if (user) { location.href = '/'; return; }
+
+      const form = document.getElementById('form');
+      const msg = document.getElementById('msg');
+      const params = new URLSearchParams(location.search);
+      if (params.get('reset') === '1') APGo.showMessage(msg, 'Your password has been reset. Please sign in.', 'success');
+      if (params.get('created') === '1') APGo.showMessage(msg, 'Your account has been created. Please sign in.', 'success');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        APGo.showMessage(msg, '');
+        try {
+          await APGo.api('/api/sign_in', {
+            method: 'POST',
+            body: { email: form.email.value, password: form.password.value },
+          });
+          const next = params.get('next');
+          location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+          (form[err.data && err.data.field] || form.email).focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

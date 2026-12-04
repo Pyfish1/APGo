@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- Program: my_profile.js – Package 1 Accounts and Security (owner: Isaac Hen Zhi Heng) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My profile – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>My profile</h1>
+    <p class="subtitle" id="role"></p>
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin-top:0">My details</h2>
+        <div id="msg-details" class="message"></div>
+        <table>
+          <tbody id="details"></tbody>
+        </table>
+        <form id="contact-form" novalidate style="margin-top:16px">
+          <div class="field">
+            <label for="contact">Contact number</label>
+            <input id="contact" name="contact" maxlength="20" autocomplete="tel">
+          </div>
+          <button class="btn" type="submit">Save</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">Change password</h2>
+        <div id="msg-password" class="message"></div>
+        <form id="password-form" novalidate>
+          <div class="field">
+            <label for="current">Current password</label>
+            <input id="current" name="current" type="password" maxlength="15" autocomplete="current-password" required>
+          </div>
+          <div class="field">
+            <label for="password">New password</label>
+            <input id="password" name="password" type="password" maxlength="15" autocomplete="new-password" required>
+            <div class="hint">8 to 15 characters, with an upper-case letter, a lower-case letter, a digit and a symbol.</div>
+          </div>
+          <div class="field">
+            <label for="confirm">Confirm new password</label>
+            <input id="confirm" name="confirm" type="password" maxlength="15" autocomplete="new-password" required>
+          </div>
+          <button class="btn" type="submit">Change password</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['S', 'T', 'A'] });
+      const e = APGo.escapeHtml;
+      const msgDetails = document.getElementById('msg-details');
+      const msgPassword = document.getElementById('msg-password');
+      const contactForm = document.getElementById('contact-form');
+      const passwordForm = document.getElementById('password-form');
+
+      async function load() {
+        const p = await APGo.api('/api/my_profile');
+        document.getElementById('role').textContent = p.role;
+        const rows = [['User id', p.id], ['Name', p.firstName + ' ' + p.lastName], ['Email id', p.email]];
+        if (p.tpNumber) rows.push(['TP number', p.tpNumber]);
+        document.getElementById('details').innerHTML = rows
+          .map(([k, v]) => `<tr><th style="width:40%">${e(k)}</th><td>${e(v)}</td></tr>`)
+          .join('');
+        contactForm.contact.value = p.contact;
+      }
+
+      contactForm.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        try {
+          const data = await APGo.api('/api/my_profile', { method: 'PUT', body: { contact: contactForm.contact.value } });
+          APGo.showMessage(msgDetails, data.message, 'success');
+        } catch (err) {
+          APGo.showMessage(msgDetails, err.message);
+        }
+      });
+
+      passwordForm.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        if (passwordForm.password.value !== passwordForm.confirm.value) {
+          APGo.showMessage(msgPassword, 'The two passwords do not match');
+          return;
+        }
+        try {
+          const data = await APGo.api('/api/my_profile/password', {
+            method: 'PUT',
+            body: { current: passwordForm.current.value, password: passwordForm.password.value },
+          });
+          APGo.showMessage(msgPassword, data.message, 'success');
+          passwordForm.reset();
+        } catch (err) {
+          APGo.showMessage(msgPassword, err.message);
+        }
+      });
+
+      try { await load(); } catch (err) { APGo.showMessage(msgDetails, err.message); }
+    })();
+  </script>
+</body>
+</html>

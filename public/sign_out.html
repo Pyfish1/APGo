@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Program: sign_out.js – Package 1 Accounts and Security (owner: Isaac Hen Zhi Heng) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signed out – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <div class="card narrow">
+      <h1 id="title">Signing out…</h1>
+      <div id="msg" class="message"></div>
+      <a class="btn" href="/sign_in">Sign in again</a>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const msg = document.getElementById('msg');
+      try {
+        const data = await APGo.api('/api/sign_out', { method: 'POST' });
+        document.getElementById('title').textContent = data.message;
+      } catch (err) {
+        APGo.showMessage(msg, err.message);
+      }
+      APGo.startPage();
+    })();
+  </script>
+</body>
+</html>
