@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Program: manage_bookings.js – Package 3 Booking, Cancellation and History (owner: Chan Hao Wen) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My bookings – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>My bookings</h1>
+    <p class="subtitle">Your upcoming seats and your booking history. You can cancel a booking until the bus departs.</p>
+    <div id="msg" class="message"></div>
+
+    <h2>Upcoming</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reference</th><th>Date</th><th>Departure</th><th>Route</th><th class="num">Seat</th><th></th></tr></thead>
+          <tbody id="upcoming"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2>History</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reference</th><th>Date</th><th>Departure</th><th>Route</th><th class="num">Seat</th><th>Status</th></tr></thead>
+          <tbody id="history"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['S'] });
+      const e = APGo.escapeHtml;
+      const msg = document.getElementById('msg');
+      const upcomingEl = document.getElementById('upcoming');
+
+      function row(b, last) {
+        const link = `/booking_details?ref=${encodeURIComponent(b.ref)}`;
+        return `<tr>
+          <td><a href="${link}">${e(b.ref)}</a></td>
+          <td>${e(APGo.formatDate(b.trip.date))}</td>
+          <td><strong>${e(b.trip.time)}</strong></td>
+          <td>${e(b.trip.routeName)}</td>
+          <td class="num">${b.seat}</td>
+          <td>${last}</td>
+        </tr>`;
+      }
+
+      async function load() {
+        try {
+          const data = await APGo.api('/api/manage_bookings');
+          upcomingEl.innerHTML = data.upcoming.length
+            ? data.upcoming.map((b) => row(b, `
+                <a class="btn small" href="/digital_ticket?ref=${encodeURIComponent(b.ref)}">Ticket</a>
+                <button class="btn small secondary" type="button" data-cancel="${e(b.ref)}">Cancel</button>`)).join('')
+            : '<tr><td colspan="6" class="empty">You have no upcoming bookings. <a href="/view_trips">Find a trip</a></td></tr>';
+          document.getElementById('history').innerHTML = data.history.length
+            ? data.history.map((b) => row(b, APGo.statusBadge(b.status))).join('')
+            : '<tr><td colspan="6" class="empty">No past or cancelled bookings yet.</td></tr>';
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      }
+
+      upcomingEl.addEventListener('click', async (ev) => {
+        const btn = ev.target.closest('[data-cancel]');
+        if (!btn) return;
+        const ref = btn.dataset.cancel;
+        if (!confirm(`Cancel booking ${ref}? Your seat will be released for other students.`)) return;
+        btn.disabled = true;
+        try {
+          const data = await APGo.api('/api/manage_bookings/cancel', { method: 'POST', body: { ref } });
+          APGo.showMessage(msg, data.message, 'success');
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+        load();
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>

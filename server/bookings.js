@@ -1,0 +1,73 @@
+// Booking look-ups shared by the booking programs
+// Package 3 – Booking, Cancellation and History (owner: Chan Hao Wen)
+//
+// Used by booking_confirmation.js, manage_bookings.js, booking_details.js (Package 3)
+// and digital_ticket.js (Package 4). This file is not a program, so it lives in server/
+// rather than server/routes/.
+
+const { db, today, nowTime } = require('./db');
+
+const BOOKING_SELECT = `
+  SELECT k.bkg_id, k.bkg_ref, k.bkg_seat_no, k.bkg_datetime, k.bkg_status, k.bkg_qr_code,
+         k.bkg_boarded, k.bkg_boarded_at, k.usr_id,
+         t.trp_id, t.trp_date, t.trp_dep_time, t.trp_status,
+         r.rte_id, r.rte_name, r.rte_origin, r.rte_destination,
+         b.bus_plate_no
+    FROM BOOKING_T k
+    JOIN TRIP_T t  ON t.trp_id = k.trp_id
+    JOIN ROUTE_T r ON r.rte_id = t.rte_id
+    JOIN BUS_T b   ON b.bus_id = t.bus_id`;
+
+const byRef = db.prepare(`${BOOKING_SELECT} WHERE k.bkg_ref = ? AND k.usr_id = ?`);
+const byUser = db.prepare(
+  `${BOOKING_SELECT} WHERE k.usr_id = ? ORDER BY t.trp_date DESC, t.trp_dep_time DESC, k.bkg_datetime DESC`
+);
+
+// True once the departure time has passed (or staff marked the trip as departed).
+function hasDeparted(row) {
+  if (row.trp_status === 'D') return true;
+  const d = today();
+  return row.trp_date < d || (row.trp_date === d && row.trp_dep_time <= nowTime());
+}
+
+// What the student sees for a booking.
+function bookingStatus(row) {
+  if (row.bkg_status === 'X') return 'Cancelled';
+  if (row.bkg_boarded === 'Y') return 'Boarded';
+  if (row.trp_status === 'C') return 'Trip cancelled';
+  if (hasDeparted(row)) return 'Not boarded';
+  return 'Upcoming';
+}
+
+function toBooking(row) {
+  const status = bookingStatus(row);
+  return {
+    ref: row.bkg_ref,
+    seat: Number(row.bkg_seat_no),
+    bookedAt: row.bkg_datetime,
+    status,
+    canCancel: status === 'Upcoming',
+    boardedAt: row.bkg_boarded_at,
+    trip: {
+      id: row.trp_id,
+      date: row.trp_date,
+      time: row.trp_dep_time,
+      routeName: row.rte_name,
+      origin: row.rte_origin,
+      destination: row.rte_destination,
+      busPlate: row.bus_plate_no,
+    },
+  };
+}
+
+// The signed-in student's booking with this reference, or null (never another student's).
+function findMyBooking(ref, userId) {
+  if (typeof ref !== 'string' || !/^BKG-[0-9]{6}$/.test(ref)) return null;
+  return byRef.get(ref, userId) || null;
+}
+
+function myBookings(userId) {
+  return byUser.all(userId);
+}
+
+module.exports = { findMyBooking, myBookings, toBooking, bookingStatus, hasDeparted };

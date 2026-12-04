@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- Program: book_seat.js – Package 3 Booking, Cancellation and History (owner: Chan Hao Wen) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book a seat – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="narrow">
+    <p><a id="back" href="/view_trips">&larr; Back to the seat map</a></p>
+    <h1>Book a seat</h1>
+    <p class="subtitle">Check the details, then confirm your booking.</p>
+    <div id="msg" class="message"></div>
+    <div class="card" id="details" hidden>
+      <table>
+        <tbody>
+          <tr><th>Route</th><td id="route"></td></tr>
+          <tr><th>Date</th><td id="date"></td></tr>
+          <tr><th>Departure</th><td id="time"></td></tr>
+          <tr><th>Bus</th><td id="bus"></td></tr>
+          <tr><th>Seat</th><td id="seat"></td></tr>
+        </tbody>
+      </table>
+      <p class="hint">Show the QR code on your digital ticket to the shuttle staff when you board.</p>
+      <button id="confirm" class="btn block" type="button">Confirm booking</button>
+    </div>
+    <div class="links" id="next" hidden></div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['S'] });
+      const e = APGo.escapeHtml;
+      const msg = document.getElementById('msg');
+      const params = new URLSearchParams(location.search);
+      const tripId = params.get('trip') || '';
+      const seat = Number(params.get('seat'));
+      const seatMap = '/trip_seats?trip=' + encodeURIComponent(tripId);
+      document.getElementById('back').href = seatMap;
+      const confirmBtn = document.getElementById('confirm');
+      const next = document.getElementById('next');
+
+      // After a problem, offer the way forward from the structured English:
+      // seat taken -> choose another seat; already booked -> see that booking.
+      function showProblem(err) {
+        APGo.showMessage(msg, err.message);
+        const ref = err.data && err.data.ref;
+        next.innerHTML = ref
+          ? `<a class="btn" href="/booking_details?ref=${encodeURIComponent(ref)}">See my booking</a>`
+          : `<a class="btn" href="${e(seatMap)}">Choose another seat</a>`;
+        next.hidden = false;
+      }
+
+      try {
+        const data = await APGo.api(`/api/book_seat?trip=${encodeURIComponent(tripId)}&seat=${seat}`);
+        const t = data.trip;
+        document.getElementById('route').textContent = `${t.routeName} (${t.origin} to ${t.destination})`;
+        document.getElementById('date').textContent = APGo.formatDate(t.date);
+        document.getElementById('time').textContent = t.time;
+        document.getElementById('bus').textContent = t.busPlate;
+        document.getElementById('seat').innerHTML = `<strong>${data.seat}</strong>`;
+        document.getElementById('details').hidden = false;
+      } catch (err) {
+        showProblem(err);
+        return;
+      }
+
+      confirmBtn.addEventListener('click', async () => {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Booking…';
+        try {
+          const data = await APGo.api('/api/book_seat', { method: 'POST', body: { trip: tripId, seat } });
+          location.href = '/booking_confirmation?ref=' + encodeURIComponent(data.ref);
+        } catch (err) {
+          document.getElementById('details').hidden = true;
+          showProblem(err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

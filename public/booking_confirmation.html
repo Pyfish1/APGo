@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Program: booking_confirmation.js – Package 3 Booking, Cancellation and History (owner: Chan Hao Wen) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking confirmed – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="narrow">
+    <div id="msg" class="message"></div>
+    <div class="card" id="card" hidden>
+      <div class="message success">Your seat has been booked</div>
+      <h1 id="ref"></h1>
+      <p class="subtitle">Booking reference</p>
+      <div style="text-align:center" id="qr-box" hidden>
+        <img id="qr" alt="QR code for this booking" width="200" height="200">
+        <p class="hint">Show this QR code to the shuttle staff when you board.</p>
+      </div>
+      <table>
+        <tbody>
+          <tr><th>Route</th><td id="route"></td></tr>
+          <tr><th>Date</th><td id="date"></td></tr>
+          <tr><th>Departure</th><td id="time"></td></tr>
+          <tr><th>Bus</th><td id="bus"></td></tr>
+          <tr><th>Seat</th><td id="seat"></td></tr>
+        </tbody>
+      </table>
+      <div class="links">
+        <a class="btn" id="ticket" href="#">Open digital ticket</a>
+        <a class="btn secondary" href="/manage_bookings">My bookings</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['S'] });
+      const msg = document.getElementById('msg');
+      const ref = new URLSearchParams(location.search).get('ref') || '';
+      try {
+        const { booking: b } = await APGo.api('/api/booking_confirmation/' + encodeURIComponent(ref));
+        document.getElementById('ref').textContent = b.ref;
+        document.getElementById('route').textContent = `${b.trip.routeName} (${b.trip.origin} to ${b.trip.destination})`;
+        document.getElementById('date').textContent = APGo.formatDate(b.trip.date);
+        document.getElementById('time').textContent = b.trip.time;
+        document.getElementById('bus').textContent = b.trip.busPlate;
+        document.getElementById('seat').innerHTML = `<strong>${b.seat}</strong>`;
+        document.getElementById('ticket').href = '/digital_ticket?ref=' + encodeURIComponent(b.ref);
+        document.getElementById('card').hidden = false;
+
+        // The QR code image comes from the digital ticket program (Package 4).
+        const qr = document.getElementById('qr');
+        qr.onload = () => { document.getElementById('qr-box').hidden = false; };
+        qr.src = '/api/digital_ticket/' + encodeURIComponent(b.ref) + '/qr.svg';
+      } catch (err) {
+        APGo.showMessage(msg, err.message);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Program: booking_details.js – Package 3 Booking, Cancellation and History (owner: Chan Hao Wen) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking details – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="narrow">
+    <p><a href="/manage_bookings">&larr; My bookings</a></p>
+    <h1 id="ref">Booking</h1>
+    <p class="subtitle" id="status"></p>
+    <div id="msg" class="message"></div>
+    <div class="card" id="card" hidden>
+      <table>
+        <tbody>
+          <tr><th>Route</th><td id="route"></td></tr>
+          <tr><th>Date</th><td id="date"></td></tr>
+          <tr><th>Departure</th><td id="time"></td></tr>
+          <tr><th>Bus</th><td id="bus"></td></tr>
+          <tr><th>Seat</th><td id="seat"></td></tr>
+          <tr><th>Booked on</th><td id="booked"></td></tr>
+          <tr id="boarded-row" hidden><th>Boarded at</th><td id="boarded"></td></tr>
+        </tbody>
+      </table>
+      <div class="links" id="actions"></div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['S'] });
+      const msg = document.getElementById('msg');
+      const ref = new URLSearchParams(location.search).get('ref') || '';
+      const actions = document.getElementById('actions');
+
+      async function load() {
+        try {
+          const { booking: b } = await APGo.api('/api/booking_details/' + encodeURIComponent(ref));
+          document.getElementById('ref').textContent = b.ref;
+          document.getElementById('status').innerHTML = APGo.statusBadge(b.status);
+          document.getElementById('route').textContent = `${b.trip.routeName} (${b.trip.origin} to ${b.trip.destination})`;
+          document.getElementById('date').textContent = APGo.formatDate(b.trip.date);
+          document.getElementById('time').textContent = b.trip.time;
+          document.getElementById('bus').textContent = b.trip.busPlate;
+          document.getElementById('seat').textContent = b.seat;
+          document.getElementById('booked').textContent = b.bookedAt;
+          document.getElementById('boarded-row').hidden = !b.boardedAt;
+          document.getElementById('boarded').textContent = b.boardedAt || '';
+          const ticket = `/digital_ticket?ref=${encodeURIComponent(b.ref)}`;
+          actions.innerHTML =
+            (b.status === 'Upcoming' || b.status === 'Boarded' ? `<a class="btn" href="${ticket}">Open digital ticket</a>` : '') +
+            (b.canCancel ? '<button class="btn secondary" type="button" id="cancel">Cancel booking</button>' : '');
+          document.getElementById('card').hidden = false;
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      }
+
+      actions.addEventListener('click', async (ev) => {
+        if (ev.target.id !== 'cancel') return;
+        if (!confirm(`Cancel booking ${ref}? Your seat will be released for other students.`)) return;
+        ev.target.disabled = true;
+        try {
+          const data = await APGo.api('/api/manage_bookings/cancel', { method: 'POST', body: { ref } });
+          APGo.showMessage(msg, data.message, 'success');
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+        load();
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>
