@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- Program: manage_trips.js – Package 5 Admin Buses, Routes and Schedules (owner: Lee Weng Tim) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trips – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>Trip schedule</h1>
+    <p class="subtitle">Schedule departures, change the bus or time, or cancel a trip. A bus can run only one trip at a given date and time.</p>
+    <div id="msg" class="message"></div>
+
+    <div class="card">
+      <h2 style="margin-top:0" id="form-title">Add a trip</h2>
+      <form id="form" class="row" novalidate>
+        <div class="field">
+          <label for="f-date">Date</label>
+          <input id="f-date" type="date">
+        </div>
+        <div class="field">
+          <label for="f-time">Departure time</label>
+          <input id="f-time" type="time">
+        </div>
+        <div class="field">
+          <label for="f-route">Route</label>
+          <select id="f-route"><option value="">Choose a route</option></select>
+        </div>
+        <div class="field">
+          <label for="f-bus">Bus</label>
+          <select id="f-bus"><option value="">Choose a bus</option></select>
+        </div>
+        <div>
+          <button class="btn" type="submit" id="save">Add trip</button>
+          <button class="btn secondary" type="button" id="cancel-edit" hidden>Cancel</button>
+        </div>
+      </form>
+      <p class="hint">Only active buses are listed. Buses under maintenance can be changed on the Buses page.</p>
+    </div>
+
+    <h2>Trips</h2>
+    <div class="card">
+      <form id="filter" class="row" novalidate>
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" type="date">
+        </div>
+        <div class="field">
+          <label for="route">Route</label>
+          <select id="route"><option value="">All routes</option></select>
+        </div>
+        <div><button class="btn secondary" type="submit">Show trips</button></div>
+      </form>
+      <div class="table-wrap" style="margin-top:16px">
+        <table>
+          <thead><tr><th>Trip</th><th>Departure</th><th>Route</th><th>Bus</th><th class="num">Seats booked</th><th>Status</th><th></th></tr></thead>
+          <tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['A'] });
+      const e = APGo.escapeHtml;
+      const msg = document.getElementById('msg');
+      const form = document.getElementById('form');
+      const f = { date: form.querySelector('#f-date'), time: form.querySelector('#f-time'), route: form.querySelector('#f-route'), bus: form.querySelector('#f-bus') };
+      const dateEl = document.getElementById('date');
+      const routeEl = document.getElementById('route');
+      let trips = [];
+      let editing = null;
+
+      dateEl.value = APGo.todayIso();
+      f.date.min = dateEl.value;
+
+      try {
+        const opt = await APGo.api('/api/manage_trips/options');
+        const routeOptions = opt.routes.map((r) => `<option value="${e(r.id)}">${e(r.name)}</option>`).join('');
+        f.route.insertAdjacentHTML('beforeend', routeOptions);
+        routeEl.insertAdjacentHTML('beforeend', routeOptions);
+        f.bus.insertAdjacentHTML('beforeend', opt.buses.map((b) =>
+          `<option value="${e(b.id)}">${e(b.plate)} (${b.capacity} seats)</option>`).join(''));
+      } catch (err) {
+        APGo.showMessage(msg, err.message);
+      }
+
+      function setMode(trip) {
+        editing = trip ? trip.id : null;
+        document.getElementById('form-title').textContent = trip ? `Edit trip ${trip.id}` : 'Add a trip';
+        document.getElementById('save').textContent = trip ? 'Save changes' : 'Add trip';
+        document.getElementById('cancel-edit').hidden = !trip;
+        f.date.value = trip ? trip.date : '';
+        f.time.value = trip ? trip.time : '';
+        f.route.value = trip ? trip.routeId : '';
+        f.bus.value = trip ? trip.busId : '';
+      }
+
+      async function load() {
+        try {
+          const q = `?date=${encodeURIComponent(dateEl.value)}&route=${encodeURIComponent(routeEl.value)}`;
+          ({ trips } = await APGo.api('/api/manage_trips' + q));
+          document.getElementById('rows').innerHTML = trips.map((t) => `
+            <tr>
+              <td>${e(t.id)}</td>
+              <td><strong>${e(t.time)}</strong></td>
+              <td>${e(t.routeName)}</td>
+              <td>${e(t.busPlate)}</td>
+              <td class="num">${t.seatsBooked} / ${t.capacity}</td>
+              <td>${APGo.statusBadge(t.status)}</td>
+              <td>${t.status === 'Scheduled' ? `
+                <button class="btn small secondary" type="button" data-edit="${e(t.id)}">Edit</button>
+                <button class="btn small secondary" type="button" data-cancel="${e(t.id)}">Cancel trip</button>` : ''}</td>
+            </tr>`).join('') || '<tr><td colspan="7" class="empty">No trips on this date.</td></tr>';
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      }
+
+      document.getElementById('filter').addEventListener('submit', (ev) => { ev.preventDefault(); load(); });
+
+      document.getElementById('rows').addEventListener('click', async (ev) => {
+        const ds = ev.target.dataset || {};
+        if (ds.edit) {
+          setMode(trips.find((t) => t.id === ds.edit));
+          APGo.showMessage(msg, '');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        if (ds.cancel) {
+          const t = trips.find((x) => x.id === ds.cancel);
+          const warn = t.seatsBooked ? ` ${t.seatsBooked} student(s) have booked it.` : '';
+          if (!confirm(`Cancel the ${t.time} ${t.routeName} trip?${warn}`)) return;
+          try {
+            const data = await APGo.api(`/api/manage_trips/${encodeURIComponent(t.id)}/cancel`, { method: 'POST' });
+            APGo.showMessage(msg, data.message, 'success');
+          } catch (err) {
+            APGo.showMessage(msg, err.message);
+          }
+          load();
+        }
+      });
+      document.getElementById('cancel-edit').addEventListener('click', () => setMode(null));
+
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const body = { date: f.date.value, time: f.time.value, route: f.route.value, bus: f.bus.value };
+        try {
+          const data = editing
+            ? await APGo.api('/api/manage_trips/' + encodeURIComponent(editing), { method: 'PUT', body })
+            : await APGo.api('/api/manage_trips', { method: 'POST', body });
+          APGo.showMessage(msg, data.message, 'success');
+          dateEl.value = body.date; // show the day just saved
+          setMode(null);
+          load();
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>

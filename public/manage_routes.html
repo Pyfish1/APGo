@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- Program: manage_routes.js – Package 5 Admin Buses, Routes and Schedules (owner: Lee Weng Tim) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Routes – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>Routes</h1>
+    <p class="subtitle">Each route runs in one direction, from its origin to its destination.</p>
+    <div id="msg" class="message"></div>
+
+    <div class="card">
+      <h2 style="margin-top:0" id="form-title">Add a route</h2>
+      <form id="form" class="row" novalidate>
+        <div class="field">
+          <label for="name">Route name</label>
+          <input id="name" maxlength="50" placeholder="APU - Vista Komanwel" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="origin">From</label>
+          <input id="origin" maxlength="40" placeholder="APU Campus" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="destination">To</label>
+          <input id="destination" maxlength="40" placeholder="Vista Komanwel" autocomplete="off">
+        </div>
+        <div>
+          <button class="btn" type="submit" id="save">Add route</button>
+          <button class="btn secondary" type="button" id="cancel-edit" hidden>Cancel</button>
+        </div>
+      </form>
+      <p class="hint">Route name: 3 to 50 characters, not already used. From and To: up to 40 characters and not the same place.</p>
+    </div>
+
+    <h2>All routes</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Route</th><th>Name</th><th>From</th><th>To</th><th class="num">Upcoming trips</th><th></th></tr></thead>
+          <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['A'] });
+      const e = APGo.escapeHtml;
+      const msg = document.getElementById('msg');
+      const form = document.getElementById('form');
+      const f = { name: form.querySelector('#name'), origin: form.querySelector('#origin'), destination: form.querySelector('#destination') };
+      let routes = [];
+      let editing = null;
+
+      function setMode(route) {
+        editing = route ? route.id : null;
+        document.getElementById('form-title').textContent = route ? `Edit route ${route.id}` : 'Add a route';
+        document.getElementById('save').textContent = route ? 'Save changes' : 'Add route';
+        document.getElementById('cancel-edit').hidden = !route;
+        for (const k of Object.keys(f)) f[k].value = route ? route[k] : '';
+      }
+
+      async function load() {
+        try {
+          ({ routes } = await APGo.api('/api/manage_routes'));
+          document.getElementById('rows').innerHTML = routes.map((r) => `
+            <tr>
+              <td>${e(r.id)}</td>
+              <td><strong>${e(r.name)}</strong></td>
+              <td>${e(r.origin)}</td>
+              <td>${e(r.destination)}</td>
+              <td class="num">${r.upcomingTrips}</td>
+              <td><button class="btn small secondary" type="button" data-edit="${e(r.id)}">Edit</button></td>
+            </tr>`).join('') || '<tr><td colspan="6" class="empty">No routes yet.</td></tr>';
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      }
+
+      document.getElementById('rows').addEventListener('click', (ev) => {
+        const id = ev.target.dataset && ev.target.dataset.edit;
+        if (!id) return;
+        setMode(routes.find((r) => r.id === id));
+        APGo.showMessage(msg, '');
+        f.name.focus();
+      });
+      document.getElementById('cancel-edit').addEventListener('click', () => setMode(null));
+
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const body = { name: f.name.value, origin: f.origin.value, destination: f.destination.value };
+        try {
+          const data = editing
+            ? await APGo.api('/api/manage_routes/' + encodeURIComponent(editing), { method: 'PUT', body })
+            : await APGo.api('/api/manage_routes', { method: 'POST', body });
+          APGo.showMessage(msg, data.message, 'success');
+          setMode(null);
+          load();
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>

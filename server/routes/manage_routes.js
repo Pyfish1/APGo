@@ -1,0 +1,87 @@
+// Program: manage_routes.js – Process 8.0 Manage Buses, Routes & Schedules
+// Package 5 – Admin Buses, Routes and Schedules (owner: Lee Weng Tim)
+//
+// GET  /api/manage_routes        every route, with its number of upcoming trips
+// POST /api/manage_routes        { name, origin, destination }  add a route
+// PUT  /api/manage_routes/R0001  { name, origin, destination }  edit a route
+
+const express = require('express');
+const { db, nextId, transaction, today, nowTime } = require('../db');
+const { requireRole } = require('../auth');
+const { clean } = require('../validate');
+
+const router = express.Router();
+router.use(requireRole('A'));
+
+const MSG_INVALID = 'Please complete all fields correctly';
+const MSG_SAVED = 'Details saved';
+const MSG_DUPLICATE = 'A route with this name already exists';
+
+const listRoutes = db.prepare(
+  `SELECT r.rte_id, r.rte_name, r.rte_origin, r.rte_destination,
+          (SELECT COUNT(*) FROM TRIP_T t
+            WHERE t.rte_id = r.rte_id AND t.trp_status = 'S'
+              AND (t.trp_date > ? OR (t.trp_date = ? AND t.trp_dep_time > ?))) AS upcoming_trips
+     FROM ROUTE_T r ORDER BY r.rte_id`
+);
+const getRoute = db.prepare('SELECT 1 FROM ROUTE_T WHERE rte_id = ?');
+const nameUsed = db.prepare('SELECT rte_id FROM ROUTE_T WHERE rte_name = ? COLLATE NOCASE AND rte_id <> ?');
+const insertRoute = db.prepare(
+  'INSERT INTO ROUTE_T (rte_id, rte_name, rte_origin, rte_destination) VALUES (?, ?, ?, ?)'
+);
+const updateRoute = db.prepare(
+  'UPDATE ROUTE_T SET rte_name = ?, rte_origin = ?, rte_destination = ? WHERE rte_id = ?'
+);
+
+// Name up to 50 characters; origin and destination up to 40 characters and not the same place.
+function readRoute(body) {
+  const name = clean(body && body.name).replace(/\s+/g, ' ');
+  const origin = clean(body && body.origin).replace(/\s+/g, ' ');
+  const destination = clean(body && body.destination).replace(/\s+/g, ' ');
+  const ok =
+    name.length >= 3 && name.length <= 50 &&
+    origin.length >= 2 && origin.length <= 40 &&
+    destination.length >= 2 && destination.length <= 40 &&
+    origin.toLowerCase() !== destination.toLowerCase();
+  return ok ? { name, origin, destination } : null;
+}
+
+router.get('/', (req, res) => {
+  const d = today();
+  res.json({
+    routes: listRoutes.all(d, d, nowTime()).map((r) => ({
+      id: r.rte_id,
+      name: r.rte_name,
+      origin: r.rte_origin,
+      destination: r.rte_destination,
+      upcomingTrips: r.upcoming_trips,
+    })),
+  });
+});
+
+router.post('/', (req, res) => {
+  const route = readRoute(req.body);
+  if (!route) return res.status(400).json({ message: MSG_INVALID });
+  const id = transaction(() => {
+    if (nameUsed.get(route.name, '')) return null;
+    const newId = nextId('ROUTE_T');
+    insertRoute.run(newId, route.name, route.origin, route.destination);
+    return newId;
+  });
+  if (!id) return res.status(409).json({ message: MSG_DUPLICATE });
+  res.status(201).json({ message: MSG_SAVED, id });
+});
+
+router.put('/:id', (req, res) => {
+  const id = req.params.id;
+  if (!/^R[0-9]{4}$/.test(id) || !getRoute.get(id)) {
+    return res.status(404).json({ message: 'This route does not exist' });
+  }
+  const route = readRoute(req.body);
+  if (!route) return res.status(400).json({ message: MSG_INVALID });
+  if (nameUsed.get(route.name, id)) return res.status(409).json({ message: MSG_DUPLICATE });
+  updateRoute.run(route.name, route.origin, route.destination, id);
+  res.json({ message: MSG_SAVED });
+});
+
+module.exports = router;

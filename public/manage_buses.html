@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- Program: manage_buses.js – Package 5 Admin Buses, Routes and Schedules (owner: Lee Weng Tim) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buses – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>Buses</h1>
+    <p class="subtitle">Add shuttle buses, change their seat capacity, or mark a bus as under maintenance.</p>
+    <div id="msg" class="message"></div>
+
+    <div class="card">
+      <h2 style="margin-top:0" id="form-title">Add a bus</h2>
+      <form id="form" class="row" novalidate>
+        <div class="field">
+          <label for="plate">Plate number</label>
+          <input id="plate" maxlength="10" placeholder="VKD 4523" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="capacity">Seats</label>
+          <input id="capacity" type="number" min="1" max="99" step="1" placeholder="40">
+        </div>
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status">
+            <option value="A">Active</option>
+            <option value="M">Under maintenance</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn" type="submit" id="save">Add bus</button>
+          <button class="btn secondary" type="button" id="cancel-edit" hidden>Cancel</button>
+        </div>
+      </form>
+      <p class="hint">Plate number: 2 to 10 letters and digits. Seats: a whole number from 1 to 99.</p>
+    </div>
+
+    <h2>All buses</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Bus</th><th>Plate number</th><th class="num">Seats</th><th>Status</th><th class="num">Upcoming trips</th><th></th></tr></thead>
+          <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.startPage({ roles: ['A'] });
+      const e = APGo.escapeHtml;
+      const msg = document.getElementById('msg');
+      const form = document.getElementById('form');
+      const f = { plate: form.querySelector('#plate'), capacity: form.querySelector('#capacity'), status: form.querySelector('#status') };
+      let buses = [];
+      let editing = null; // bus id being edited, or null when adding
+
+      function setMode(bus) {
+        editing = bus ? bus.id : null;
+        document.getElementById('form-title').textContent = bus ? `Edit bus ${bus.id}` : 'Add a bus';
+        document.getElementById('save').textContent = bus ? 'Save changes' : 'Add bus';
+        document.getElementById('cancel-edit').hidden = !bus;
+        f.plate.value = bus ? bus.plate : '';
+        f.capacity.value = bus ? bus.capacity : '';
+        f.status.value = bus && bus.status === 'Maintenance' ? 'M' : 'A';
+      }
+
+      async function load() {
+        try {
+          ({ buses } = await APGo.api('/api/manage_buses'));
+          document.getElementById('rows').innerHTML = buses.map((b) => `
+            <tr>
+              <td>${e(b.id)}</td>
+              <td><strong>${e(b.plate)}</strong></td>
+              <td class="num">${b.capacity}</td>
+              <td>${APGo.statusBadge(b.status)}</td>
+              <td class="num">${b.upcomingTrips}</td>
+              <td><button class="btn small secondary" type="button" data-edit="${e(b.id)}">Edit</button></td>
+            </tr>`).join('') || '<tr><td colspan="6" class="empty">No buses yet.</td></tr>';
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      }
+
+      document.getElementById('rows').addEventListener('click', (ev) => {
+        const id = ev.target.dataset && ev.target.dataset.edit;
+        if (!id) return;
+        setMode(buses.find((b) => b.id === id));
+        APGo.showMessage(msg, '');
+        f.plate.focus();
+      });
+      document.getElementById('cancel-edit').addEventListener('click', () => setMode(null));
+
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const body = { plate: f.plate.value, capacity: Number(f.capacity.value), status: f.status.value };
+        try {
+          const data = editing
+            ? await APGo.api('/api/manage_buses/' + encodeURIComponent(editing), { method: 'PUT', body })
+            : await APGo.api('/api/manage_buses', { method: 'POST', body });
+          APGo.showMessage(msg, data.message, 'success');
+          setMode(null);
+          load();
+        } catch (err) {
+          APGo.showMessage(msg, err.message);
+        }
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>
