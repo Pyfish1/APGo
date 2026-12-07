@@ -8,19 +8,19 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db } = require('../db');
-const { requireLogin } = require('../auth');
-const { isValidPassword, clean } = require('../validate');
+const { RequireLogin } = require('../auth');
+const { IsValidPassword, Clean } = require('../validate');
 
 const router = express.Router();
-router.use(requireLogin);
+router.use(RequireLogin);
 
 const getProfile = db.prepare(
   `SELECT usr_id, usr_fname, usr_lname, usr_tp_no, usr_email_id, usr_contact_no, usr_type
-     FROM USER_T WHERE usr_id = ?`
+     FROM AP_USER_T WHERE usr_id = ?`
 );
-const getHash = db.prepare('SELECT usr_pwd FROM USER_T WHERE usr_id = ?');
-const saveContact = db.prepare('UPDATE USER_T SET usr_contact_no = ? WHERE usr_id = ?');
-const savePassword = db.prepare('UPDATE USER_T SET usr_pwd = ? WHERE usr_id = ?');
+const getHash = db.prepare('SELECT usr_pwd FROM AP_USER_T WHERE usr_id = ?');
+const saveContact = db.prepare('UPDATE AP_USER_T SET usr_contact_no = ? WHERE usr_id = ?');
+const savePassword = db.prepare('UPDATE AP_USER_T SET usr_pwd = ? WHERE usr_id = ?');
 
 router.get('/', (req, res) => {
   const p = getProfile.get(req.user.id);
@@ -36,7 +36,7 @@ router.get('/', (req, res) => {
 });
 
 router.put('/', (req, res) => {
-  const contact = clean(req.body.contact);
+  const contact = Clean(req.body.contact);
   if (contact && !/^[0-9+\-\s]{7,20}$/.test(contact)) {
     return res.status(400).json({ message: 'Please enter a valid contact number', field: 'contact' });
   }
@@ -51,7 +51,7 @@ router.put('/password', (req, res) => {
   if (!bcrypt.compareSync(current, getHash.get(req.user.id).usr_pwd)) {
     return res.status(400).json({ message: 'Your current password is not correct', field: 'current' });
   }
-  if (!isValidPassword(password)) {
+  if (!IsValidPassword(password)) {
     return res.status(400).json({ message: 'Please enter a valid password', field: 'password' });
   }
   savePassword.run(bcrypt.hashSync(password, 10), req.user.id);

@@ -53,8 +53,8 @@
     <script src="/js/common.js"></script>
     <script>
       (async () => {
-        await APGo.startPage({ roles: ["S", "T", "A"] });
-        const e = APGo.escapeHtml;
+        await APGo.StartPage({ roles: ["S", "T", "A"] });
+        const e = APGo.EscapeHtml;
         const form = document.getElementById("form");
         const msg = document.getElementById("msg");
         const live = document.getElementById("live");
@@ -63,11 +63,11 @@
         let timer = null;
 
         const params = new URLSearchParams(location.search);
-        form.date.min = APGo.todayIso();
-        form.date.value = params.get("date") || APGo.todayIso();
+        form.date.min = APGo.TodayIso();
+        form.date.value = params.get("date") || APGo.TodayIso();
 
         try {
-          const { routes } = await APGo.api("/api/view_trips/routes");
+          const { routes } = await APGo.Api("/api/view_trips/routes");
           form.route.insertAdjacentHTML(
             "beforeend",
             routes
@@ -76,7 +76,7 @@
           );
           form.route.value = params.get("route") || "";
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
 
         function badge(trip) {
@@ -97,14 +97,14 @@
             route: form.route.value,
           });
           try {
-            const data = await APGo.api("/api/view_trips?" + q);
+            const data = await APGo.Api("/api/view_trips?" + q);
             if (!data.trips.length) {
               table.hidden = true;
               live.hidden = true;
-              APGo.showMessage(msg, data.message, "info");
+              APGo.ShowMessage(msg, data.message, "info");
               return;
             }
-            APGo.showMessage(msg, "");
+            APGo.ShowMessage(msg, "");
             rows.innerHTML = data.trips
               .map(
                 (t) => `
@@ -125,7 +125,7 @@
           } catch (err) {
             table.hidden = true;
             live.hidden = true;
-            APGo.showMessage(msg, err.message);
+            APGo.ShowMessage(msg, err.message);
           }
         }
 
@@ -141,10 +141,10 @@
               }),
           );
           clearInterval(timer);
-          timer = APGo.every(5, load);
+          timer = APGo.Every(5, load);
         });
 
-        timer = APGo.every(5, load);
+        timer = APGo.Every(5, load);
       })();
     </script>
   </body>

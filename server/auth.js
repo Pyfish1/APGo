@@ -1,8 +1,14 @@
-// Sign-in sessions and role checks – shared foundation (Package 7, owner: Ian Aloysius David)
-//
+/*
+ * Programmer    : Mr. Ian Aloysius David, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : auth.js
+ * Description   : Keeps users signed in with sessions and checks their role, so each program can
+ *                 allow only students, shuttle staff or administrators.
+ * First Written : 29/11/2026
+ * Last Modified : 07/12/2026
+ */
 // Usage in a route file:
-//   const { requireLogin, requireRole } = require('../auth');
-//   router.get('/', requireRole('S'), (req, res) => { ... req.user.id ... });
+//   const { RequireLogin, RequireRole } = require('../auth');
+//   router.get('/', RequireRole('S'), (req, res) => { ... req.user.id ... });
 //
 // User types: S = Student, T = Authorised shuttle staff, A = Administrator.
 
@@ -14,11 +20,11 @@ const ROLE_NAMES = { S: 'Student', T: 'Authorised Shuttle Staff', A: 'Administra
 
 const findUser = db.prepare(
   `SELECT usr_id, usr_fname, usr_lname, usr_email_id, usr_type, usr_status
-     FROM USER_T WHERE usr_id = ?`
+     FROM AP_USER_T WHERE usr_id = ?`
 );
 
 // Loads the signed-in user (if any) into req.user on every request.
-function attachUser(req, res, next) {
+function AttachUser(req, res, next) {
   req.user = null;
   const id = req.session && req.session.userId;
   if (!id) return next();
@@ -38,13 +44,13 @@ function attachUser(req, res, next) {
   next();
 }
 
-function requireLogin(req, res, next) {
+function RequireLogin(req, res, next) {
   if (!req.user) return res.status(401).json({ message: 'Please sign in first.' });
   next();
 }
 
-// requireRole('A') or requireRole('S', 'T')
-function requireRole(...types) {
+// RequireRole('A') or RequireRole('S', 'T')
+function RequireRole(...types) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ message: 'Please sign in first.' });
     if (!types.includes(req.user.type)) {
@@ -54,4 +60,4 @@ function requireRole(...types) {
   };
 }
 
-module.exports = { attachUser, requireLogin, requireRole, ROLE_HOME, ROLE_NAMES };
+module.exports = { AttachUser, RequireLogin, RequireRole, ROLE_HOME, ROLE_NAMES };

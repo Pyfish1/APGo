@@ -32,18 +32,18 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['S'] });
+      await APGo.StartPage({ roles: ['S'] });
       const msg = document.getElementById('msg');
       const ref = new URLSearchParams(location.search).get('ref') || '';
       const actions = document.getElementById('actions');
 
       async function load() {
         try {
-          const { booking: b } = await APGo.api('/api/booking_details/' + encodeURIComponent(ref));
+          const { booking: b } = await APGo.Api('/api/booking_details/' + encodeURIComponent(ref));
           document.getElementById('ref').textContent = b.ref;
-          document.getElementById('status').innerHTML = APGo.statusBadge(b.status);
+          document.getElementById('status').innerHTML = APGo.StatusBadge(b.status);
           document.getElementById('route').textContent = `${b.trip.routeName} (${b.trip.origin} to ${b.trip.destination})`;
-          document.getElementById('date').textContent = APGo.formatDate(b.trip.date);
+          document.getElementById('date').textContent = APGo.FormatDate(b.trip.date);
           document.getElementById('time').textContent = b.trip.time;
           document.getElementById('bus').textContent = b.trip.busPlate;
           document.getElementById('seat').textContent = b.seat;
@@ -56,7 +56,7 @@
             (b.canCancel ? '<button class="btn secondary" type="button" id="cancel">Cancel booking</button>' : '');
           document.getElementById('card').hidden = false;
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
 
@@ -65,10 +65,10 @@
         if (!confirm(`Cancel booking ${ref}? Your seat will be released for other students.`)) return;
         ev.target.disabled = true;
         try {
-          const data = await APGo.api('/api/manage_bookings/cancel', { method: 'POST', body: { ref } });
-          APGo.showMessage(msg, data.message, 'success');
+          const data = await APGo.Api('/api/manage_bookings/cancel', { method: 'POST', body: { ref } });
+          APGo.ShowMessage(msg, data.message, 'success');
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
         load();
       });

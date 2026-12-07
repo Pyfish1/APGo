@@ -6,22 +6,22 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db } = require('../db');
-const { isValidEmail, isValidPassword, clean } = require('../validate');
+const { IsValidEmail, IsValidPassword, Clean } = require('../validate');
 
 const router = express.Router();
 
 const findByEmail = db.prepare(
-  'SELECT usr_id, usr_pwd, usr_status FROM USER_T WHERE usr_email_id = ? COLLATE NOCASE'
+  'SELECT usr_id, usr_pwd, usr_status FROM AP_USER_T WHERE usr_email_id = ? COLLATE NOCASE'
 );
 
 router.post('/', (req, res, next) => {
-  const email = clean(req.body.email);
+  const email = Clean(req.body.email);
   const password = typeof req.body.password === 'string' ? req.body.password : '';
 
-  if (!isValidEmail(email)) {
+  if (!IsValidEmail(email)) {
     return res.status(400).json({ message: 'Please enter a valid email id', field: 'email' });
   }
-  if (!isValidPassword(password)) {
+  if (!IsValidPassword(password)) {
     return res.status(400).json({ message: 'Please enter a valid password', field: 'password' });
   }
 

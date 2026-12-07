@@ -52,15 +52,15 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['S', 'T', 'A'] });
-      const e = APGo.escapeHtml;
+      await APGo.StartPage({ roles: ['S', 'T', 'A'] });
+      const e = APGo.EscapeHtml;
       const msgDetails = document.getElementById('msg-details');
       const msgPassword = document.getElementById('msg-password');
       const contactForm = document.getElementById('contact-form');
       const passwordForm = document.getElementById('password-form');
 
       async function load() {
-        const p = await APGo.api('/api/my_profile');
+        const p = await APGo.Api('/api/my_profile');
         document.getElementById('role').textContent = p.role;
         const rows = [['User id', p.id], ['Name', p.firstName + ' ' + p.lastName], ['Email id', p.email]];
         if (p.tpNumber) rows.push(['TP number', p.tpNumber]);
@@ -73,32 +73,32 @@
       contactForm.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         try {
-          const data = await APGo.api('/api/my_profile', { method: 'PUT', body: { contact: contactForm.contact.value } });
-          APGo.showMessage(msgDetails, data.message, 'success');
+          const data = await APGo.Api('/api/my_profile', { method: 'PUT', body: { contact: contactForm.contact.value } });
+          APGo.ShowMessage(msgDetails, data.message, 'success');
         } catch (err) {
-          APGo.showMessage(msgDetails, err.message);
+          APGo.ShowMessage(msgDetails, err.message);
         }
       });
 
       passwordForm.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         if (passwordForm.password.value !== passwordForm.confirm.value) {
-          APGo.showMessage(msgPassword, 'The two passwords do not match');
+          APGo.ShowMessage(msgPassword, 'The two passwords do not match');
           return;
         }
         try {
-          const data = await APGo.api('/api/my_profile/password', {
+          const data = await APGo.Api('/api/my_profile/password', {
             method: 'PUT',
             body: { current: passwordForm.current.value, password: passwordForm.password.value },
           });
-          APGo.showMessage(msgPassword, data.message, 'success');
+          APGo.ShowMessage(msgPassword, data.message, 'success');
           passwordForm.reset();
         } catch (err) {
-          APGo.showMessage(msgPassword, err.message);
+          APGo.ShowMessage(msgPassword, err.message);
         }
       });
 
-      try { await load(); } catch (err) { APGo.showMessage(msgDetails, err.message); }
+      try { await load(); } catch (err) { APGo.ShowMessage(msgDetails, err.message); }
     })();
   </script>
 </body>

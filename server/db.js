@@ -1,8 +1,14 @@
-// Database connection – shared foundation (Package 7, owner: Ian Aloysius David)
-//
+/*
+ * Programmer    : Mr. Ian Aloysius David, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : db.js
+ * Description   : Opens the shared SQLite database and gives every program its helpers: the next
+ *                 record ID, transactions, and today's date and time.
+ * First Written : 29/11/2026
+ * Last Modified : 07/12/2026
+ */
 // Usage in a route file:
-//   const { db, nextId, transaction } = require('../db');
-//   const user = db.prepare('SELECT * FROM USER_T WHERE usr_id = ?').get(id);
+//   const { db, NextId, Transaction } = require('../db');
+//   const user = db.prepare('SELECT * FROM AP_USER_T WHERE usr_id = ?').get(id);
 //
 // Always use ? placeholders. Never build SQL by joining strings with user input.
 
@@ -24,16 +30,16 @@ db.exec('PRAGMA journal_mode = WAL;');
 
 // ID formats from 7.0.6.2 Database Table Structure.
 const ID_FORMATS = {
-  USER_T: { column: 'usr_id', prefix: 'U', digits: 4 },
-  BUS_T: { column: 'bus_id', prefix: 'B', digits: 4 },
-  ROUTE_T: { column: 'rte_id', prefix: 'R', digits: 4 },
-  TRIP_T: { column: 'trp_id', prefix: 'T', digits: 7 },
-  BOOKING_T: { column: 'bkg_id', prefix: 'K', digits: 9 },
+  AP_USER_T: { column: 'usr_id', prefix: 'U', digits: 4 },
+  AP_BUS_T: { column: 'bus_id', prefix: 'B', digits: 4 },
+  AP_ROUTE_T: { column: 'rte_id', prefix: 'R', digits: 4 },
+  AP_TRIP_T: { column: 'trp_id', prefix: 'T', digits: 7 },
+  AP_BOOKING_T: { column: 'bkg_id', prefix: 'K', digits: 9 },
 };
 
-// Next ID for a table, e.g. nextId('USER_T') -> 'U0009'.
-// Call it inside transaction() so two users cannot get the same ID.
-function nextId(table) {
+// Next ID for a table, e.g. NextId('AP_USER_T') -> 'U0009'.
+// Call it inside Transaction() so two users cannot get the same ID.
+function NextId(table) {
   const fmt = ID_FORMATS[table];
   if (!fmt) throw new Error(`No ID format for table ${table}`);
   const row = db.prepare(`SELECT MAX(${fmt.column}) AS maxId FROM ${table}`).get();
@@ -42,7 +48,7 @@ function nextId(table) {
 }
 
 // Runs fn inside one transaction: everything is saved, or nothing is.
-function transaction(fn) {
+function Transaction(fn) {
   db.exec('BEGIN IMMEDIATE');
   try {
     const result = fn();
@@ -55,14 +61,14 @@ function transaction(fn) {
 }
 
 // Today's date and the current time in the server's time zone, as stored in the database.
-function today() {
+function Today() {
   return new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
 }
-function nowTime() {
+function NowTime() {
   return new Date().toTimeString().slice(0, 5); // HH:MM
 }
-function nowDateTime() {
-  return `${today()} ${new Date().toTimeString().slice(0, 8)}`; // YYYY-MM-DD HH:MM:SS
+function NowDateTime() {
+  return `${Today()} ${new Date().toTimeString().slice(0, 8)}`; // YYYY-MM-DD HH:MM:SS
 }
 
-module.exports = { db, nextId, transaction, today, nowTime, nowDateTime };
+module.exports = { db, NextId, Transaction, Today, NowTime, NowDateTime };

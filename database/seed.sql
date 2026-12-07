@@ -1,4 +1,13 @@
 -- =====================================================================
+-- Programmer    : Mr. Ian Aloysius David, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+-- Program Name  : seed.sql
+-- Description   : Test data: users of every type, buses, routes, trips for today and the next
+--                 two days, and bookings in every status.
+-- First Written : 20/11/2026
+-- Last Modified : 07/12/2026
+-- =====================================================================
+
+-- =====================================================================
 -- Campus Connect Shuttle - test data (Package 7)
 -- Run after schema.sql. Trip dates are relative to the day you run it,
 -- so there are always trips for today, tomorrow and the day after.
@@ -9,9 +18,9 @@
 PRAGMA foreign_keys = ON;
 
 -- ---------------------------------------------------------------------
--- USER_T  (passwords are bcrypt hashes, cost 10)
+-- AP_USER_T  (passwords are bcrypt hashes, cost 10)
 -- ---------------------------------------------------------------------
-INSERT INTO USER_T (usr_id, usr_fname, usr_lname, usr_tp_no, usr_email_id, usr_pwd, usr_contact_no, usr_type, usr_status) VALUES
+INSERT INTO AP_USER_T (usr_id, usr_fname, usr_lname, usr_tp_no, usr_email_id, usr_pwd, usr_contact_no, usr_type, usr_status) VALUES
  ('U0001', 'Aisha',   'Rahman',   NULL,       'admin@apu.edu.my',          '$2b$10$yaAQVKRx6Lp9QZXvZ3Bb4.uBhz5gGHlLxy2zsNHNnyVypt4UI/YSq', '03-8996 1000', 'A', 'A'),
  ('U0002', 'Kumar',   'Selvam',   NULL,       'staff1@apu.edu.my',         '$2b$10$WxWziizdip0LE575Z74t/eCBVwDg/DONG36CngPIuNlA9RmaAevTC', '012-345 6701', 'T', 'A'),
  ('U0003', 'Daniel',  'Tan',      NULL,       'staff2@apu.edu.my',         '$2b$10$WxWziizdip0LE575Z74t/eCBVwDg/DONG36CngPIuNlA9RmaAevTC', '012-345 6702', 'T', 'A'),
@@ -22,27 +31,27 @@ INSERT INTO USER_T (usr_id, usr_fname, usr_lname, usr_tp_no, usr_email_id, usr_p
  ('U0008', 'Farah',   'Hassan',   'TP100005', 'TP100005@mail.apu.edu.my',  '$2b$10$YNUyYqSKme0ZQIxw0GyvBOgXErskVz9ss0DOPMRx9Zzpsol3BJ6jO', NULL,            'S', 'I');  -- inactive account, cannot sign in
 
 -- ---------------------------------------------------------------------
--- BUS_T
+-- AP_BUS_T
 -- ---------------------------------------------------------------------
-INSERT INTO BUS_T (bus_id, bus_plate_no, bus_capacity, bus_status) VALUES
+INSERT INTO AP_BUS_T (bus_id, bus_plate_no, bus_capacity, bus_status) VALUES
  ('B0001', 'VKD 4521', 40, 'A'),
  ('B0002', 'VKD 4522', 40, 'A'),
  ('B0003', 'WTA 8810', 30, 'A'),
  ('B0004', 'WTA 8811', 25, 'M');   -- under maintenance, no trips
 
 -- ---------------------------------------------------------------------
--- ROUTE_T
+-- AP_ROUTE_T
 -- ---------------------------------------------------------------------
-INSERT INTO ROUTE_T (rte_id, rte_name, rte_origin, rte_destination) VALUES
+INSERT INTO AP_ROUTE_T (rte_id, rte_name, rte_origin, rte_destination) VALUES
  ('R0001', 'APU - LRT Bukit Jalil', 'APU Campus',      'LRT Bukit Jalil'),
  ('R0002', 'LRT Bukit Jalil - APU', 'LRT Bukit Jalil', 'APU Campus'),
  ('R0003', 'APU - Fortune Park',    'APU Campus',      'Fortune Park'),
  ('R0004', 'Fortune Park - APU',    'Fortune Park',    'APU Campus');
 
 -- ---------------------------------------------------------------------
--- TRIP_T  (today = departed/past trips, +1 and +2 days = open for booking)
+-- AP_TRIP_T  (today = departed/past trips, +1 and +2 days = open for booking)
 -- ---------------------------------------------------------------------
-INSERT INTO TRIP_T (trp_id, trp_date, trp_dep_time, trp_status, rte_id, bus_id) VALUES
+INSERT INTO AP_TRIP_T (trp_id, trp_date, trp_dep_time, trp_status, rte_id, bus_id) VALUES
  ('T0000001', date('now', 'localtime'),            '07:30', 'D', 'R0002', 'B0001'),
  ('T0000002', date('now', 'localtime'),            '08:00', 'D', 'R0004', 'B0003'),
  ('T0000003', date('now', 'localtime', '+1 day'),  '07:30', 'S', 'R0002', 'B0001'),
@@ -55,14 +64,14 @@ INSERT INTO TRIP_T (trp_id, trp_date, trp_dep_time, trp_status, rte_id, bus_id) 
  ('T0000010', date('now', 'localtime', '+2 days'), '17:30', 'S', 'R0001', 'B0001');
 
 -- ---------------------------------------------------------------------
--- BOOKING_T
+-- AP_BOOKING_T
 -- ---------------------------------------------------------------------
 -- Bookings on today's departed trips are inserted while those trips are
 -- still 'S' (the booking trigger only allows scheduled trips), then the
 -- trips are marked departed below.
-UPDATE TRIP_T SET trp_status = 'S' WHERE trp_id IN ('T0000001', 'T0000002');
+UPDATE AP_TRIP_T SET trp_status = 'S' WHERE trp_id IN ('T0000001', 'T0000002');
 
-INSERT INTO BOOKING_T (bkg_id, bkg_ref, bkg_seat_no, bkg_datetime, bkg_status, bkg_qr_code, bkg_boarded, bkg_boarded_at, usr_id, trp_id) VALUES
+INSERT INTO AP_BOOKING_T (bkg_id, bkg_ref, bkg_seat_no, bkg_datetime, bkg_status, bkg_qr_code, bkg_boarded, bkg_boarded_at, usr_id, trp_id) VALUES
  -- today, already boarded
  ('K000000001', 'BKG-000001', 1,  datetime('now', 'localtime', '-1 day'), 'C', '67b5d9383e24c2a3ca0fdbcc95e3ead06502b0cf7a627b0b0ea08acd0ab4fbc3', 'Y', date('now', 'localtime') || ' 07:26:10', 'U0004', 'T0000001'),
  ('K000000002', 'BKG-000002', 2,  datetime('now', 'localtime', '-1 day'), 'C', '9067950eeba57dedbf08f8b7aa6a320a1906beb20fe85d321154694257311600', 'Y', date('now', 'localtime') || ' 07:27:45', 'U0005', 'T0000001'),
@@ -76,4 +85,4 @@ INSERT INTO BOOKING_T (bkg_id, bkg_ref, bkg_seat_no, bkg_datetime, bkg_status, b
  ('K000000007', 'BKG-000007', 3,  datetime('now', 'localtime'),           'C', '60d98ba61587ea9c18906ba2c40c823552b4b92cf10d3e755d1df2ad64fb3181', 'N', NULL, 'U0007', 'T0000003'),
  ('K000000008', 'BKG-000008', 10, datetime('now', 'localtime'),           'C', '20567b2e5344e6dd09136d6c9610341010299b55ee21b03bc283b780016182d6', 'N', NULL, 'U0006', 'T0000006');
 
-UPDATE TRIP_T SET trp_status = 'D' WHERE trp_id IN ('T0000001', 'T0000002');
+UPDATE AP_TRIP_T SET trp_status = 'D' WHERE trp_id IN ('T0000001', 'T0000002');

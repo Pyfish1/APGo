@@ -44,7 +44,7 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['S'] });
+      await APGo.StartPage({ roles: ['S'] });
       const msg = document.getElementById('msg');
       const ref = new URLSearchParams(location.search).get('ref') || '';
       if (!ref) { location.href = '/manage_bookings'; return; }
@@ -59,9 +59,9 @@
 
       async function load() {
         try {
-          const { ticket: t } = await APGo.api('/api/digital_ticket/' + encodeURIComponent(ref));
+          const { ticket: t } = await APGo.Api('/api/digital_ticket/' + encodeURIComponent(ref));
           document.getElementById('route').textContent = t.trip.routeName;
-          document.getElementById('status').innerHTML = APGo.statusBadge(t.status);
+          document.getElementById('status').innerHTML = APGo.StatusBadge(t.status);
           const qr = document.getElementById('qr');
           qr.innerHTML = t.qrSvg || ''; // SVG made by the server from the booking's QR code
           qr.className = 'qr' + (t.status === 'Used' ? ' used' : '');
@@ -70,20 +70,20 @@
           document.getElementById('seat').textContent = t.seat;
           document.getElementById('passenger').textContent = t.passenger;
           document.getElementById('ref').textContent = t.ref;
-          document.getElementById('date').textContent = APGo.formatDate(t.trip.date);
+          document.getElementById('date').textContent = APGo.FormatDate(t.trip.date);
           document.getElementById('time').textContent = t.trip.time;
           document.getElementById('from').textContent = t.trip.origin;
           document.getElementById('to').textContent = t.trip.destination;
           document.getElementById('bus').textContent = t.trip.busPlate;
           document.getElementById('card').hidden = false;
-          APGo.showMessage(msg, '');
+          APGo.ShowMessage(msg, '');
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
 
       // Refresh every 5 seconds so the ticket shows "Used" as soon as the staff scan it.
-      APGo.every(5, load);
+      APGo.Every(5, load);
     })();
   </script>
 </body>

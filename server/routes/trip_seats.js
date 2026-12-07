@@ -5,15 +5,15 @@
 
 const express = require('express');
 const { db } = require('../db');
-const { requireLogin } = require('../auth');
-const { toTrip } = require('./view_trips');
+const { RequireLogin } = require('../auth');
+const { ToTrip } = require('./view_trips');
 
 const router = express.Router();
-router.use(requireLogin);
+router.use(RequireLogin);
 
-const getTrip = db.prepare('SELECT * FROM TRIP_SEATS_V WHERE trp_id = ?');
+const getTrip = db.prepare('SELECT * FROM AP_TRIP_SEATS_V WHERE trp_id = ?');
 const takenSeats = db.prepare(
-  `SELECT bkg_seat_no, usr_id FROM BOOKING_T
+  `SELECT bkg_seat_no, usr_id FROM AP_BOOKING_T
     WHERE trp_id = ? AND bkg_status = 'C' ORDER BY bkg_seat_no`
 );
 
@@ -29,7 +29,7 @@ router.get('/:trpId', (req, res) => {
   const seats = takenSeats.all(trpId);
   const mine = seats.find((s) => s.usr_id === req.user.id);
   res.json({
-    trip: toTrip(row),
+    trip: ToTrip(row),
     origin: row.rte_origin,
     destination: row.rte_destination,
     taken: seats.map((s) => Number(s.bkg_seat_no)),

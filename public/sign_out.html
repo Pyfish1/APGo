@@ -21,12 +21,12 @@
     (async () => {
       const msg = document.getElementById('msg');
       try {
-        const data = await APGo.api('/api/sign_out', { method: 'POST' });
+        const data = await APGo.Api('/api/sign_out', { method: 'POST' });
         document.getElementById('title').textContent = data.message;
       } catch (err) {
-        APGo.showMessage(msg, err.message);
+        APGo.ShowMessage(msg, err.message);
       }
-      APGo.startPage();
+      APGo.StartPage();
     })();
   </script>
 </body>

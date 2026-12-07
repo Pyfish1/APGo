@@ -1,8 +1,16 @@
 <!doctype html>
 <!--
+  Programmer    : Mr./Ms. <full name>, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : <program name>.html
+  Description   : <line 1: what this page lets the user do>
+                  <line 2: who uses it and what it shows>
+  First Written : dd/mm/yyyy
+  Last Modified : dd/mm/yyyy
+-->
+<!--
   Starter page for a new program. Copy this file to public/<program name>.html,
-  for example public/manage_bookings.html, and its server code goes in
-  server/routes/<program name>.js (see server/routes/view_trips.js for an example).
+  for example public/staff_trips.html, fill in the profile above, and put its server code
+  in server/routes/<program name>.js (copy docs/route_template.js).
 -->
 <html lang="en">
 <head>
@@ -25,13 +33,13 @@
   <script>
     (async () => {
       // Who may open this page: 'S' student, 'T' shuttle staff, 'A' administrator
-      const user = await APGo.startPage({ roles: ['S'] });
+      const user = await APGo.StartPage({ roles: ['S'] });
       const msg = document.getElementById('msg');
       try {
-        const data = await APGo.api('/api/program_name');
+        const data = await APGo.Api('/api/program_name');
         // draw data on the page
       } catch (err) {
-        APGo.showMessage(msg, err.message);
+        APGo.ShowMessage(msg, err.message);
       }
     })();
   </script>

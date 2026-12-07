@@ -6,12 +6,12 @@
 // PUT  /api/manage_routes/R0001  { name, origin, destination }  edit a route
 
 const express = require('express');
-const { db, nextId, transaction, today, nowTime } = require('../db');
-const { requireRole } = require('../auth');
-const { clean } = require('../validate');
+const { db, NextId, Transaction, Today, NowTime } = require('../db');
+const { RequireRole } = require('../auth');
+const { Clean } = require('../validate');
 
 const router = express.Router();
-router.use(requireRole('A'));
+router.use(RequireRole('A'));
 
 const MSG_INVALID = 'Please complete all fields correctly';
 const MSG_SAVED = 'Details saved';
@@ -19,25 +19,25 @@ const MSG_DUPLICATE = 'A route with this name already exists';
 
 const listRoutes = db.prepare(
   `SELECT r.rte_id, r.rte_name, r.rte_origin, r.rte_destination,
-          (SELECT COUNT(*) FROM TRIP_T t
+          (SELECT COUNT(*) FROM AP_TRIP_T t
             WHERE t.rte_id = r.rte_id AND t.trp_status = 'S'
               AND (t.trp_date > ? OR (t.trp_date = ? AND t.trp_dep_time > ?))) AS upcoming_trips
-     FROM ROUTE_T r ORDER BY r.rte_id`
+     FROM AP_ROUTE_T r ORDER BY r.rte_id`
 );
-const getRoute = db.prepare('SELECT 1 FROM ROUTE_T WHERE rte_id = ?');
-const nameUsed = db.prepare('SELECT rte_id FROM ROUTE_T WHERE rte_name = ? COLLATE NOCASE AND rte_id <> ?');
+const getRoute = db.prepare('SELECT 1 FROM AP_ROUTE_T WHERE rte_id = ?');
+const nameUsed = db.prepare('SELECT rte_id FROM AP_ROUTE_T WHERE rte_name = ? COLLATE NOCASE AND rte_id <> ?');
 const insertRoute = db.prepare(
-  'INSERT INTO ROUTE_T (rte_id, rte_name, rte_origin, rte_destination) VALUES (?, ?, ?, ?)'
+  'INSERT INTO AP_ROUTE_T (rte_id, rte_name, rte_origin, rte_destination) VALUES (?, ?, ?, ?)'
 );
 const updateRoute = db.prepare(
-  'UPDATE ROUTE_T SET rte_name = ?, rte_origin = ?, rte_destination = ? WHERE rte_id = ?'
+  'UPDATE AP_ROUTE_T SET rte_name = ?, rte_origin = ?, rte_destination = ? WHERE rte_id = ?'
 );
 
 // Name up to 50 characters; origin and destination up to 40 characters and not the same place.
 function readRoute(body) {
-  const name = clean(body && body.name).replace(/\s+/g, ' ');
-  const origin = clean(body && body.origin).replace(/\s+/g, ' ');
-  const destination = clean(body && body.destination).replace(/\s+/g, ' ');
+  const name = Clean(body && body.name).replace(/\s+/g, ' ');
+  const origin = Clean(body && body.origin).replace(/\s+/g, ' ');
+  const destination = Clean(body && body.destination).replace(/\s+/g, ' ');
   const ok =
     name.length >= 3 && name.length <= 50 &&
     origin.length >= 2 && origin.length <= 40 &&
@@ -47,9 +47,9 @@ function readRoute(body) {
 }
 
 router.get('/', (req, res) => {
-  const d = today();
+  const d = Today();
   res.json({
-    routes: listRoutes.all(d, d, nowTime()).map((r) => ({
+    routes: listRoutes.all(d, d, NowTime()).map((r) => ({
       id: r.rte_id,
       name: r.rte_name,
       origin: r.rte_origin,
@@ -62,9 +62,9 @@ router.get('/', (req, res) => {
 router.post('/', (req, res) => {
   const route = readRoute(req.body);
   if (!route) return res.status(400).json({ message: MSG_INVALID });
-  const id = transaction(() => {
+  const id = Transaction(() => {
     if (nameUsed.get(route.name, '')) return null;
-    const newId = nextId('ROUTE_T');
+    const newId = NextId('AP_ROUTE_T');
     insertRoute.run(newId, route.name, route.origin, route.destination);
     return newId;
   });

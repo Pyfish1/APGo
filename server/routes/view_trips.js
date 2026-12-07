@@ -5,22 +5,22 @@
 // GET /api/view_trips?route=R0001&date=2026-12-01 trips with seats remaining (route optional)
 
 const express = require('express');
-const { db, today, nowTime } = require('../db');
-const { requireLogin } = require('../auth');
-const { isValidDate, clean } = require('../validate');
+const { db, Today, NowTime } = require('../db');
+const { RequireLogin } = require('../auth');
+const { IsValidDate, Clean } = require('../validate');
 
 const router = express.Router();
-router.use(requireLogin);
+router.use(RequireLogin);
 
 const listRoutes = db.prepare(
-  'SELECT rte_id, rte_name, rte_origin, rte_destination FROM ROUTE_T ORDER BY rte_name'
+  'SELECT rte_id, rte_name, rte_origin, rte_destination FROM AP_ROUTE_T ORDER BY rte_name'
 );
-// Seats remaining = seat capacity - confirmed bookings (see TRIP_SEATS_V in database/schema.sql)
+// Seats remaining = seat capacity - confirmed bookings (see AP_TRIP_SEATS_V in database/schema.sql)
 const tripsForRoute = db.prepare(
-  `SELECT * FROM TRIP_SEATS_V WHERE trp_date = ? AND rte_id = ? ORDER BY trp_dep_time`
+  `SELECT * FROM AP_TRIP_SEATS_V WHERE trp_date = ? AND rte_id = ? ORDER BY trp_dep_time`
 );
 const tripsAllRoutes = db.prepare(
-  `SELECT * FROM TRIP_SEATS_V WHERE trp_date = ? ORDER BY trp_dep_time, rte_name`
+  `SELECT * FROM AP_TRIP_SEATS_V WHERE trp_date = ? ORDER BY trp_dep_time, rte_name`
 );
 
 router.get('/routes', (req, res) => {
@@ -35,13 +35,13 @@ router.get('/routes', (req, res) => {
 });
 
 router.get('/', (req, res) => {
-  const date = clean(req.query.date) || today();
-  const route = clean(req.query.route);
+  const date = Clean(req.query.date) || Today();
+  const route = Clean(req.query.route);
 
-  if (!isValidDate(date)) {
+  if (!IsValidDate(date)) {
     return res.status(400).json({ message: 'Please choose a valid travel date' });
   }
-  if (date < today()) {
+  if (date < Today()) {
     return res.status(400).json({ message: 'Please choose today or a later date' });
   }
   if (route && !/^R[0-9]{4}$/.test(route)) {
@@ -52,11 +52,11 @@ router.get('/', (req, res) => {
   if (rows.length === 0) {
     return res.json({ trips: [], message: 'No trips are scheduled for this route and date' });
   }
-  res.json({ trips: rows.map(toTrip), updatedAt: new Date().toISOString() });
+  res.json({ trips: rows.map(ToTrip), updatedAt: new Date().toISOString() });
 });
 
-function toTrip(r) {
-  const departed = r.trp_status === 'D' || (r.trp_date === today() && r.trp_dep_time <= nowTime());
+function ToTrip(r) {
+  const departed = r.trp_status === 'D' || (r.trp_date === Today() && r.trp_dep_time <= NowTime());
   return {
     id: r.trp_id,
     date: r.trp_date,
@@ -73,4 +73,4 @@ function toTrip(r) {
 }
 
 module.exports = router;
-module.exports.toTrip = toTrip;
+module.exports.ToTrip = ToTrip;

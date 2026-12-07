@@ -37,14 +37,14 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['S'] });
+      await APGo.StartPage({ roles: ['S'] });
       const msg = document.getElementById('msg');
       const ref = new URLSearchParams(location.search).get('ref') || '';
       try {
-        const { booking: b } = await APGo.api('/api/booking_confirmation/' + encodeURIComponent(ref));
+        const { booking: b } = await APGo.Api('/api/booking_confirmation/' + encodeURIComponent(ref));
         document.getElementById('ref').textContent = b.ref;
         document.getElementById('route').textContent = `${b.trip.routeName} (${b.trip.origin} to ${b.trip.destination})`;
-        document.getElementById('date').textContent = APGo.formatDate(b.trip.date);
+        document.getElementById('date').textContent = APGo.FormatDate(b.trip.date);
         document.getElementById('time').textContent = b.trip.time;
         document.getElementById('bus').textContent = b.trip.busPlate;
         document.getElementById('seat').innerHTML = `<strong>${b.seat}</strong>`;
@@ -56,7 +56,7 @@
         qr.onload = () => { document.getElementById('qr-box').hidden = false; };
         qr.src = '/api/digital_ticket/' + encodeURIComponent(b.ref) + '/qr.svg';
       } catch (err) {
-        APGo.showMessage(msg, err.message);
+        APGo.ShowMessage(msg, err.message);
       }
     })();
   </script>

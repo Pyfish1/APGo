@@ -54,7 +54,7 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      const user = await APGo.startPage();
+      const user = await APGo.StartPage();
       if (user) { location.href = '/'; return; }
 
       const form = document.getElementById('form');
@@ -62,14 +62,14 @@
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        APGo.showMessage(msg, '');
+        APGo.ShowMessage(msg, '');
         if (form.password.value !== form.confirm.value) {
-          APGo.showMessage(msg, 'The two passwords do not match');
+          APGo.ShowMessage(msg, 'The two passwords do not match');
           form.confirm.focus();
           return;
         }
         try {
-          await APGo.api('/api/sign_up', {
+          await APGo.Api('/api/sign_up', {
             method: 'POST',
             body: {
               fname: form.fname.value,
@@ -82,7 +82,7 @@
           });
           location.href = '/sign_in?created=1';
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
           (form[err.data && err.data.field] || form.fname).focus();
         }
       });

@@ -5,37 +5,37 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { db, nextId, transaction } = require('../db');
-const { isValidApuEmail, isValidPassword, isValidTpNumber, clean } = require('../validate');
+const { db, NextId, Transaction } = require('../db');
+const { IsValidApuEmail, IsValidPassword, IsValidTpNumber, Clean } = require('../validate');
 
 const router = express.Router();
 
 const findExisting = db.prepare(
-  'SELECT usr_id FROM USER_T WHERE usr_email_id = ? COLLATE NOCASE OR usr_tp_no = ?'
+  'SELECT usr_id FROM AP_USER_T WHERE usr_email_id = ? COLLATE NOCASE OR usr_tp_no = ?'
 );
 const insertUser = db.prepare(
-  `INSERT INTO USER_T (usr_id, usr_fname, usr_lname, usr_tp_no, usr_email_id, usr_pwd, usr_contact_no, usr_type, usr_status)
+  `INSERT INTO AP_USER_T (usr_id, usr_fname, usr_lname, usr_tp_no, usr_email_id, usr_pwd, usr_contact_no, usr_type, usr_status)
    VALUES (?, ?, ?, ?, ?, ?, ?, 'S', 'A')`
 );
 
 router.post('/', (req, res) => {
-  const fname = clean(req.body.fname);
-  const lname = clean(req.body.lname);
-  const email = clean(req.body.email);
-  const tp = clean(req.body.tp).toUpperCase();
-  const contact = clean(req.body.contact);
+  const fname = Clean(req.body.fname);
+  const lname = Clean(req.body.lname);
+  const email = Clean(req.body.email);
+  const tp = Clean(req.body.tp).toUpperCase();
+  const contact = Clean(req.body.contact);
   const password = typeof req.body.password === 'string' ? req.body.password : '';
 
   if (!fname || !lname || fname.length > 50 || lname.length > 50) {
     return res.status(400).json({ message: 'Please enter your first and last name', field: 'fname' });
   }
-  if (!isValidApuEmail(email) || !isValidTpNumber(tp)) {
+  if (!IsValidApuEmail(email) || !IsValidTpNumber(tp)) {
     return res.status(400).json({ message: 'Please enter a valid APU email id and TP number', field: 'email' });
   }
   if (contact && !/^[0-9+\-\s]{7,20}$/.test(contact)) {
     return res.status(400).json({ message: 'Please enter a valid contact number', field: 'contact' });
   }
-  if (!isValidPassword(password)) {
+  if (!IsValidPassword(password)) {
     return res.status(400).json({ message: 'Please enter a valid password', field: 'password' });
   }
   if (findExisting.get(email, tp)) {
@@ -44,8 +44,8 @@ router.post('/', (req, res) => {
 
   const hash = bcrypt.hashSync(password, 10);
   try {
-    transaction(() => {
-      insertUser.run(nextId('USER_T'), fname, lname, tp, email, hash, contact || null);
+    Transaction(() => {
+      insertUser.run(NextId('AP_USER_T'), fname, lname, tp, email, hash, contact || null);
     });
   } catch (err) {
     // Two sign-ups with the same email at the same moment: the database's UNIQUE rule catches it.

@@ -5,16 +5,16 @@
 //                                       calls POST /api/manage_bookings/cancel.
 
 const express = require('express');
-const { requireRole } = require('../auth');
-const { findMyBooking, toBooking } = require('../bookings');
+const { RequireRole } = require('../auth');
+const { FindMyBooking, ToBooking } = require('../bookings');
 
 const router = express.Router();
-router.use(requireRole('S'));
+router.use(RequireRole('S'));
 
 router.get('/:ref', (req, res) => {
-  const row = findMyBooking(req.params.ref, req.user.id);
+  const row = FindMyBooking(req.params.ref, req.user.id);
   if (!row) return res.status(404).json({ message: 'This booking was not found' });
-  res.json({ booking: toBooking(row) });
+  res.json({ booking: ToBooking(row) });
 });
 
 module.exports = router;

@@ -6,34 +6,34 @@
 // PUT  /api/manage_buses/B0001  { plate, capacity, status }  edit a bus
 
 const express = require('express');
-const { db, nextId, transaction, today, nowTime } = require('../db');
-const { requireRole } = require('../auth');
-const { clean } = require('../validate');
+const { db, NextId, Transaction, Today, NowTime } = require('../db');
+const { RequireRole } = require('../auth');
+const { Clean } = require('../validate');
 
 const router = express.Router();
-router.use(requireRole('A'));
+router.use(RequireRole('A'));
 
 const MSG_INVALID = 'Please complete all fields correctly';
 const MSG_SAVED = 'Details saved';
 
 const listBuses = db.prepare(
   `SELECT b.bus_id, b.bus_plate_no, b.bus_capacity, b.bus_status,
-          (SELECT COUNT(*) FROM TRIP_T t
+          (SELECT COUNT(*) FROM AP_TRIP_T t
             WHERE t.bus_id = b.bus_id AND t.trp_status = 'S'
               AND (t.trp_date > ? OR (t.trp_date = ? AND t.trp_dep_time > ?))) AS upcoming_trips
-     FROM BUS_T b ORDER BY b.bus_id`
+     FROM AP_BUS_T b ORDER BY b.bus_id`
 );
-const getBus = db.prepare('SELECT * FROM BUS_T WHERE bus_id = ?');
-const plateUsed = db.prepare('SELECT bus_id FROM BUS_T WHERE bus_plate_no = ? COLLATE NOCASE AND bus_id <> ?');
+const getBus = db.prepare('SELECT * FROM AP_BUS_T WHERE bus_id = ?');
+const plateUsed = db.prepare('SELECT bus_id FROM AP_BUS_T WHERE bus_plate_no = ? COLLATE NOCASE AND bus_id <> ?');
 const upcomingTrips = db.prepare(
-  `SELECT COUNT(*) AS n FROM TRIP_T
+  `SELECT COUNT(*) AS n FROM AP_TRIP_T
     WHERE bus_id = ? AND trp_status = 'S' AND (trp_date > ? OR (trp_date = ? AND trp_dep_time > ?))`
 );
 const insertBus = db.prepare(
-  'INSERT INTO BUS_T (bus_id, bus_plate_no, bus_capacity, bus_status) VALUES (?, ?, ?, ?)'
+  'INSERT INTO AP_BUS_T (bus_id, bus_plate_no, bus_capacity, bus_status) VALUES (?, ?, ?, ?)'
 );
 const updateBus = db.prepare(
-  'UPDATE BUS_T SET bus_plate_no = ?, bus_capacity = ?, bus_status = ? WHERE bus_id = ?'
+  'UPDATE AP_BUS_T SET bus_plate_no = ?, bus_capacity = ?, bus_status = ? WHERE bus_id = ?'
 );
 
 function toBus(r) {
@@ -49,9 +49,9 @@ function toBus(r) {
 // Plate number: 2 to 10 letters, digits and single spaces, with at least one letter and one digit.
 // Capacity: a whole number of seats from 1 to 99. Status: A = Active, M = Under maintenance.
 function readBus(body) {
-  const plate = clean(body && body.plate).toUpperCase().replace(/\s+/g, ' ');
+  const plate = Clean(body && body.plate).toUpperCase().replace(/\s+/g, ' ');
   const capacity = Number(body && body.capacity);
-  const status = clean(body && body.status) || 'A';
+  const status = Clean(body && body.status) || 'A';
   const ok =
     /^[A-Z0-9 ]{2,10}$/.test(plate) && /[A-Z]/.test(plate) && /[0-9]/.test(plate) &&
     Number.isInteger(capacity) && capacity >= 1 && capacity <= 99 &&
@@ -60,16 +60,16 @@ function readBus(body) {
 }
 
 router.get('/', (req, res) => {
-  const d = today();
-  res.json({ buses: listBuses.all(d, d, nowTime()).map(toBus) });
+  const d = Today();
+  res.json({ buses: listBuses.all(d, d, NowTime()).map(toBus) });
 });
 
 router.post('/', (req, res) => {
   const bus = readBus(req.body);
   if (!bus) return res.status(400).json({ message: MSG_INVALID });
-  const id = transaction(() => {
+  const id = Transaction(() => {
     if (plateUsed.get(bus.plate, '')) return null;
-    const newId = nextId('BUS_T');
+    const newId = NextId('AP_BUS_T');
     insertBus.run(newId, bus.plate, bus.capacity, bus.status);
     return newId;
   });
@@ -87,8 +87,8 @@ router.put('/:id', (req, res) => {
   if (plateUsed.get(bus.plate, id)) {
     return res.status(409).json({ message: 'A bus with this plate number already exists' });
   }
-  const d = today();
-  if (bus.status === 'M' && upcomingTrips.get(id, d, d, nowTime()).n > 0) {
+  const d = Today();
+  if (bus.status === 'M' && upcomingTrips.get(id, d, d, NowTime()).n > 0) {
     return res.status(409).json({
       message: 'This bus has upcoming trips. Move them to another bus or cancel them first',
     });

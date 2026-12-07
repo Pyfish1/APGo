@@ -1,5 +1,11 @@
-// Creates the Campus Connect Shuttle SQLite database from schema.sql (+ seed.sql).
-//
+/*
+ * Programmer    : Mr. Ian Aloysius David, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : init_db.js
+ * Description   : Builds the SQLite database from schema.sql and seed.sql. Run it with
+ *                 npm run db:init, or npm run db:reset to start again with fresh test data.
+ * First Written : 20/11/2026
+ * Last Modified : 07/12/2026
+ */
 // Usage:
 //   node init_db.js                     -> creates ./bus_booking.db with test data
 //   node init_db.js path/to/file.db     -> creates the database at that path
@@ -32,7 +38,7 @@ try {
 
   const count = (t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n;
   console.log(`Created ${dbPath}`);
-  for (const t of ['USER_T', 'BUS_T', 'ROUTE_T', 'TRIP_T', 'BOOKING_T']) {
+  for (const t of ['AP_USER_T', 'AP_BUS_T', 'AP_ROUTE_T', 'AP_TRIP_T', 'AP_BOOKING_T']) {
     console.log(`  ${t.padEnd(10)} ${count(t)} rows`);
   }
 } catch (err) {

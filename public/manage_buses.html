@@ -53,8 +53,8 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['A'] });
-      const e = APGo.escapeHtml;
+      await APGo.StartPage({ roles: ['A'] });
+      const e = APGo.EscapeHtml;
       const msg = document.getElementById('msg');
       const form = document.getElementById('form');
       const f = { plate: form.querySelector('#plate'), capacity: form.querySelector('#capacity'), status: form.querySelector('#status') };
@@ -73,18 +73,18 @@
 
       async function load() {
         try {
-          ({ buses } = await APGo.api('/api/manage_buses'));
+          ({ buses } = await APGo.Api('/api/manage_buses'));
           document.getElementById('rows').innerHTML = buses.map((b) => `
             <tr>
               <td>${e(b.id)}</td>
               <td><strong>${e(b.plate)}</strong></td>
               <td class="num">${b.capacity}</td>
-              <td>${APGo.statusBadge(b.status)}</td>
+              <td>${APGo.StatusBadge(b.status)}</td>
               <td class="num">${b.upcomingTrips}</td>
               <td><button class="btn small secondary" type="button" data-edit="${e(b.id)}">Edit</button></td>
             </tr>`).join('') || '<tr><td colspan="6" class="empty">No buses yet.</td></tr>';
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
 
@@ -92,7 +92,7 @@
         const id = ev.target.dataset && ev.target.dataset.edit;
         if (!id) return;
         setMode(buses.find((b) => b.id === id));
-        APGo.showMessage(msg, '');
+        APGo.ShowMessage(msg, '');
         f.plate.focus();
       });
       document.getElementById('cancel-edit').addEventListener('click', () => setMode(null));
@@ -102,13 +102,13 @@
         const body = { plate: f.plate.value, capacity: Number(f.capacity.value), status: f.status.value };
         try {
           const data = editing
-            ? await APGo.api('/api/manage_buses/' + encodeURIComponent(editing), { method: 'PUT', body })
-            : await APGo.api('/api/manage_buses', { method: 'POST', body });
-          APGo.showMessage(msg, data.message, 'success');
+            ? await APGo.Api('/api/manage_buses/' + encodeURIComponent(editing), { method: 'PUT', body })
+            : await APGo.Api('/api/manage_buses', { method: 'POST', body });
+          APGo.ShowMessage(msg, data.message, 'success');
           setMode(null);
           load();
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       });
 

@@ -32,8 +32,8 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['S'] });
-      const e = APGo.escapeHtml;
+      await APGo.StartPage({ roles: ['S'] });
+      const e = APGo.EscapeHtml;
       const msg = document.getElementById('msg');
       const params = new URLSearchParams(location.search);
       const tripId = params.get('trip') || '';
@@ -46,7 +46,7 @@
       // After a problem, offer the way forward from the structured English:
       // seat taken -> choose another seat; already booked -> see that booking.
       function showProblem(err) {
-        APGo.showMessage(msg, err.message);
+        APGo.ShowMessage(msg, err.message);
         const ref = err.data && err.data.ref;
         next.innerHTML = ref
           ? `<a class="btn" href="/booking_details?ref=${encodeURIComponent(ref)}">See my booking</a>`
@@ -55,10 +55,10 @@
       }
 
       try {
-        const data = await APGo.api(`/api/book_seat?trip=${encodeURIComponent(tripId)}&seat=${seat}`);
+        const data = await APGo.Api(`/api/book_seat?trip=${encodeURIComponent(tripId)}&seat=${seat}`);
         const t = data.trip;
         document.getElementById('route').textContent = `${t.routeName} (${t.origin} to ${t.destination})`;
-        document.getElementById('date').textContent = APGo.formatDate(t.date);
+        document.getElementById('date').textContent = APGo.FormatDate(t.date);
         document.getElementById('time').textContent = t.time;
         document.getElementById('bus').textContent = t.busPlate;
         document.getElementById('seat').innerHTML = `<strong>${data.seat}</strong>`;
@@ -72,7 +72,7 @@
         confirmBtn.disabled = true;
         confirmBtn.textContent = 'Booking…';
         try {
-          const data = await APGo.api('/api/book_seat', { method: 'POST', body: { trip: tripId, seat } });
+          const data = await APGo.Api('/api/book_seat', { method: 'POST', body: { trip: tripId, seat } });
           location.href = '/booking_confirmation?ref=' + encodeURIComponent(data.ref);
         } catch (err) {
           document.getElementById('details').hidden = true;

@@ -9,7 +9,7 @@ The Sprint 2 files are:
 
 ```
 server.js                  administrators land on the trip schedule until Package 6 adds the dashboard
-public/js/common.js        menu links for My bookings, Trips, Routes, Buses; APGo.statusBadge() for status labels
+public/js/common.js        menu links for My bookings, Trips, Routes, Buses; APGo.StatusBadge() for status labels
 package.json               adds the qrcode library used by digital_ticket
 package-lock.json
 README.md                  mentions server/bookings.js

@@ -50,8 +50,8 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['A'] });
-      const e = APGo.escapeHtml;
+      await APGo.StartPage({ roles: ['A'] });
+      const e = APGo.EscapeHtml;
       const msg = document.getElementById('msg');
       const form = document.getElementById('form');
       const f = { name: form.querySelector('#name'), origin: form.querySelector('#origin'), destination: form.querySelector('#destination') };
@@ -68,7 +68,7 @@
 
       async function load() {
         try {
-          ({ routes } = await APGo.api('/api/manage_routes'));
+          ({ routes } = await APGo.Api('/api/manage_routes'));
           document.getElementById('rows').innerHTML = routes.map((r) => `
             <tr>
               <td>${e(r.id)}</td>
@@ -79,7 +79,7 @@
               <td><button class="btn small secondary" type="button" data-edit="${e(r.id)}">Edit</button></td>
             </tr>`).join('') || '<tr><td colspan="6" class="empty">No routes yet.</td></tr>';
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
 
@@ -87,7 +87,7 @@
         const id = ev.target.dataset && ev.target.dataset.edit;
         if (!id) return;
         setMode(routes.find((r) => r.id === id));
-        APGo.showMessage(msg, '');
+        APGo.ShowMessage(msg, '');
         f.name.focus();
       });
       document.getElementById('cancel-edit').addEventListener('click', () => setMode(null));
@@ -97,13 +97,13 @@
         const body = { name: f.name.value, origin: f.origin.value, destination: f.destination.value };
         try {
           const data = editing
-            ? await APGo.api('/api/manage_routes/' + encodeURIComponent(editing), { method: 'PUT', body })
-            : await APGo.api('/api/manage_routes', { method: 'POST', body });
-          APGo.showMessage(msg, data.message, 'success');
+            ? await APGo.Api('/api/manage_routes/' + encodeURIComponent(editing), { method: 'PUT', body })
+            : await APGo.Api('/api/manage_routes', { method: 'POST', body });
+          APGo.ShowMessage(msg, data.message, 'success');
           setMode(null);
           load();
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       });
 

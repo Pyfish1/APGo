@@ -37,8 +37,8 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['S'] });
-      const e = APGo.escapeHtml;
+      await APGo.StartPage({ roles: ['S'] });
+      const e = APGo.EscapeHtml;
       const msg = document.getElementById('msg');
       const upcomingEl = document.getElementById('upcoming');
 
@@ -46,7 +46,7 @@
         const link = `/booking_details?ref=${encodeURIComponent(b.ref)}`;
         return `<tr>
           <td><a href="${link}">${e(b.ref)}</a></td>
-          <td>${e(APGo.formatDate(b.trip.date))}</td>
+          <td>${e(APGo.FormatDate(b.trip.date))}</td>
           <td><strong>${e(b.trip.time)}</strong></td>
           <td>${e(b.trip.routeName)}</td>
           <td class="num">${b.seat}</td>
@@ -56,17 +56,17 @@
 
       async function load() {
         try {
-          const data = await APGo.api('/api/manage_bookings');
+          const data = await APGo.Api('/api/manage_bookings');
           upcomingEl.innerHTML = data.upcoming.length
             ? data.upcoming.map((b) => row(b, `
                 <a class="btn small" href="/digital_ticket?ref=${encodeURIComponent(b.ref)}">Ticket</a>
                 <button class="btn small secondary" type="button" data-cancel="${e(b.ref)}">Cancel</button>`)).join('')
             : '<tr><td colspan="6" class="empty">You have no upcoming bookings. <a href="/view_trips">Find a trip</a></td></tr>';
           document.getElementById('history').innerHTML = data.history.length
-            ? data.history.map((b) => row(b, APGo.statusBadge(b.status))).join('')
+            ? data.history.map((b) => row(b, APGo.StatusBadge(b.status))).join('')
             : '<tr><td colspan="6" class="empty">No past or cancelled bookings yet.</td></tr>';
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
 
@@ -77,10 +77,10 @@
         if (!confirm(`Cancel booking ${ref}? Your seat will be released for other students.`)) return;
         btn.disabled = true;
         try {
-          const data = await APGo.api('/api/manage_bookings/cancel', { method: 'POST', body: { ref } });
-          APGo.showMessage(msg, data.message, 'success');
+          const data = await APGo.Api('/api/manage_bookings/cancel', { method: 'POST', body: { ref } });
+          APGo.ShowMessage(msg, data.message, 'success');
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
         load();
       });

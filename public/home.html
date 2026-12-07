@@ -39,17 +39,17 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['S'] });
-      const e = APGo.escapeHtml;
+      await APGo.StartPage({ roles: ['S'] });
+      const e = APGo.EscapeHtml;
       const msg = document.getElementById('msg');
 
       async function load() {
         try {
-          const data = await APGo.api('/api/home');
+          const data = await APGo.Api('/api/home');
           document.getElementById('hello').textContent = `Welcome, ${data.firstName}`;
           const b = data.nextBooking;
           document.getElementById('booking').innerHTML = b
-            ? `<p><strong>${e(b.routeName)}</strong><br>${e(APGo.formatDate(b.date))} at ${e(b.time)} · Seat ${b.seat}</p>
+            ? `<p><strong>${e(b.routeName)}</strong><br>${e(APGo.FormatDate(b.date))} at ${e(b.time)} · Seat ${b.seat}</p>
                <p class="muted">Booking reference ${e(b.ref)}</p>`
             : '<p>You have no upcoming bookings.</p>';
           document.getElementById('rows').innerHTML = data.departures.length
@@ -65,10 +65,10 @@
           live.hidden = false;
           live.textContent = 'Live · updated ' + new Date().toLocaleTimeString();
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
-      APGo.every(5, load);
+      APGo.Every(5, load);
     })();
   </script>
 </body>

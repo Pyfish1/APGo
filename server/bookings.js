@@ -5,7 +5,7 @@
 // and digital_ticket.js (Package 4). This file is not a program, so it lives in server/
 // rather than server/routes/.
 
-const { db, today, nowTime } = require('./db');
+const { db, Today, NowTime } = require('./db');
 
 const BOOKING_SELECT = `
   SELECT k.bkg_id, k.bkg_ref, k.bkg_seat_no, k.bkg_datetime, k.bkg_status, k.bkg_qr_code,
@@ -13,10 +13,10 @@ const BOOKING_SELECT = `
          t.trp_id, t.trp_date, t.trp_dep_time, t.trp_status,
          r.rte_id, r.rte_name, r.rte_origin, r.rte_destination,
          b.bus_plate_no
-    FROM BOOKING_T k
-    JOIN TRIP_T t  ON t.trp_id = k.trp_id
-    JOIN ROUTE_T r ON r.rte_id = t.rte_id
-    JOIN BUS_T b   ON b.bus_id = t.bus_id`;
+    FROM AP_BOOKING_T k
+    JOIN AP_TRIP_T t  ON t.trp_id = k.trp_id
+    JOIN AP_ROUTE_T r ON r.rte_id = t.rte_id
+    JOIN AP_BUS_T b   ON b.bus_id = t.bus_id`;
 
 const byRef = db.prepare(`${BOOKING_SELECT} WHERE k.bkg_ref = ? AND k.usr_id = ?`);
 const byUser = db.prepare(
@@ -24,23 +24,23 @@ const byUser = db.prepare(
 );
 
 // True once the departure time has passed (or staff marked the trip as departed).
-function hasDeparted(row) {
+function HasDeparted(row) {
   if (row.trp_status === 'D') return true;
-  const d = today();
-  return row.trp_date < d || (row.trp_date === d && row.trp_dep_time <= nowTime());
+  const d = Today();
+  return row.trp_date < d || (row.trp_date === d && row.trp_dep_time <= NowTime());
 }
 
 // What the student sees for a booking.
-function bookingStatus(row) {
+function BookingStatus(row) {
   if (row.bkg_status === 'X') return 'Cancelled';
   if (row.bkg_boarded === 'Y') return 'Boarded';
   if (row.trp_status === 'C') return 'Trip cancelled';
-  if (hasDeparted(row)) return 'Not boarded';
+  if (HasDeparted(row)) return 'Not boarded';
   return 'Upcoming';
 }
 
-function toBooking(row) {
-  const status = bookingStatus(row);
+function ToBooking(row) {
+  const status = BookingStatus(row);
   return {
     ref: row.bkg_ref,
     seat: Number(row.bkg_seat_no),
@@ -61,13 +61,13 @@ function toBooking(row) {
 }
 
 // The signed-in student's booking with this reference, or null (never another student's).
-function findMyBooking(ref, userId) {
+function FindMyBooking(ref, userId) {
   if (typeof ref !== 'string' || !/^BKG-[0-9]{6}$/.test(ref)) return null;
   return byRef.get(ref, userId) || null;
 }
 
-function myBookings(userId) {
+function MyBookings(userId) {
   return byUser.all(userId);
 }
 
-module.exports = { findMyBooking, myBookings, toBooking, bookingStatus, hasDeparted };
+module.exports = { FindMyBooking, MyBookings, ToBooking, BookingStatus, HasDeparted };

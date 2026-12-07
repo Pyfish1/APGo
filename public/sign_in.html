@@ -34,27 +34,27 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      const user = await APGo.startPage();
+      const user = await APGo.StartPage();
       if (user) { location.href = '/'; return; }
 
       const form = document.getElementById('form');
       const msg = document.getElementById('msg');
       const params = new URLSearchParams(location.search);
-      if (params.get('reset') === '1') APGo.showMessage(msg, 'Your password has been reset. Please sign in.', 'success');
-      if (params.get('created') === '1') APGo.showMessage(msg, 'Your account has been created. Please sign in.', 'success');
+      if (params.get('reset') === '1') APGo.ShowMessage(msg, 'Your password has been reset. Please sign in.', 'success');
+      if (params.get('created') === '1') APGo.ShowMessage(msg, 'Your account has been created. Please sign in.', 'success');
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        APGo.showMessage(msg, '');
+        APGo.ShowMessage(msg, '');
         try {
-          await APGo.api('/api/sign_in', {
+          await APGo.Api('/api/sign_in', {
             method: 'POST',
             body: { email: form.email.value, password: form.password.value },
           });
           const next = params.get('next');
           location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
           (form[err.data && err.data.field] || form.email).focus();
         }
       });

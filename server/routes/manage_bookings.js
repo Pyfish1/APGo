@@ -6,18 +6,18 @@
 
 const express = require('express');
 const { db } = require('../db');
-const { requireRole } = require('../auth');
-const { findMyBooking, myBookings, toBooking } = require('../bookings');
+const { RequireRole } = require('../auth');
+const { FindMyBooking, MyBookings, ToBooking } = require('../bookings');
 
 const router = express.Router();
-router.use(requireRole('S'));
+router.use(RequireRole('S'));
 
 const cancelBooking = db.prepare(
-  `UPDATE BOOKING_T SET bkg_status = 'X' WHERE bkg_ref = ? AND usr_id = ? AND bkg_status = 'C' AND bkg_boarded = 'N'`
+  `UPDATE AP_BOOKING_T SET bkg_status = 'X' WHERE bkg_ref = ? AND usr_id = ? AND bkg_status = 'C' AND bkg_boarded = 'N'`
 );
 
 router.get('/', (req, res) => {
-  const all = myBookings(req.user.id).map(toBooking);
+  const all = MyBookings(req.user.id).map(ToBooking);
   const upcoming = all.filter((b) => b.status === 'Upcoming').reverse(); // soonest first
   const history = all.filter((b) => b.status !== 'Upcoming');
   res.json({ upcoming, history });
@@ -25,10 +25,10 @@ router.get('/', (req, res) => {
 
 router.post('/cancel', (req, res) => {
   const ref = String((req.body && req.body.ref) || '');
-  const row = findMyBooking(ref, req.user.id);
+  const row = FindMyBooking(ref, req.user.id);
   if (!row) return res.status(404).json({ message: 'This booking was not found' });
 
-  const booking = toBooking(row);
+  const booking = ToBooking(row);
   if (booking.status === 'Cancelled') {
     return res.status(409).json({ message: 'This booking has already been cancelled' });
   }

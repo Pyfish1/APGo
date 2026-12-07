@@ -36,7 +36,7 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      const user = await APGo.startPage({ roles: ['S', 'T', 'A'] });
+      const user = await APGo.StartPage({ roles: ['S', 'T', 'A'] });
       const msg = document.getElementById('msg');
       const seatsEl = document.getElementById('seats');
       const book = document.getElementById('book');
@@ -83,20 +83,20 @@
 
       async function load() {
         try {
-          latest = await APGo.api('/api/trip_seats/' + encodeURIComponent(tripId));
+          latest = await APGo.Api('/api/trip_seats/' + encodeURIComponent(tripId));
           const t = latest.trip;
           document.getElementById('title').textContent = `${t.routeName} · ${t.time}`;
-          document.getElementById('subtitle').textContent = `${APGo.formatDate(t.date)} · Bus ${t.busPlate}`;
+          document.getElementById('subtitle').textContent = `${APGo.FormatDate(t.date)} · Bus ${t.busPlate}`;
           document.getElementById('live').textContent = 'Live · updated ' + new Date(latest.updatedAt).toLocaleTimeString();
           document.getElementById('content').hidden = false;
-          APGo.showMessage(msg, '');
+          APGo.ShowMessage(msg, '');
           draw();
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
 
-      APGo.every(5, load);
+      APGo.Every(5, load);
     })();
   </script>
 </body>

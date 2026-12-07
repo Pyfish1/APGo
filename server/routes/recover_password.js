@@ -10,22 +10,22 @@
 const crypto = require('node:crypto');
 const express = require('express');
 const { db } = require('../db');
-const { isValidEmail, clean } = require('../validate');
+const { IsValidEmail, Clean } = require('../validate');
 
 const router = express.Router();
 const TOKEN_MINUTES = 30;
 
 const findByEmail = db.prepare(
-  'SELECT usr_id, usr_status FROM USER_T WHERE usr_email_id = ? COLLATE NOCASE'
+  'SELECT usr_id, usr_status FROM AP_USER_T WHERE usr_email_id = ? COLLATE NOCASE'
 );
 const saveToken = db.prepare(
-  'UPDATE USER_T SET usr_reset_token = ?, usr_reset_expiry = ? WHERE usr_id = ?'
+  'UPDATE AP_USER_T SET usr_reset_token = ?, usr_reset_expiry = ? WHERE usr_id = ?'
 );
 
 router.post('/', (req, res) => {
-  const email = clean(req.body.email);
+  const email = Clean(req.body.email);
 
-  if (!isValidEmail(email)) {
+  if (!IsValidEmail(email)) {
     return res.status(400).json({ message: 'Please enter a valid email id', field: 'email' });
   }
   const user = findByEmail.get(email);

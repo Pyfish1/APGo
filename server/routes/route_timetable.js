@@ -4,25 +4,25 @@
 // GET /api/route_timetable?from=2026-12-01   every route and its departures for 7 days (public)
 
 const express = require('express');
-const { db, today } = require('../db');
-const { isValidDate, clean } = require('../validate');
+const { db, Today } = require('../db');
+const { IsValidDate, Clean } = require('../validate');
 
 const router = express.Router();
 const DAYS = 7;
 
 const listRoutes = db.prepare(
-  'SELECT rte_id, rte_name, rte_origin, rte_destination FROM ROUTE_T ORDER BY rte_name'
+  'SELECT rte_id, rte_name, rte_origin, rte_destination FROM AP_ROUTE_T ORDER BY rte_name'
 );
 const tripsBetween = db.prepare(
   `SELECT rte_id, trp_id, trp_date, trp_dep_time, trp_status, seats_remaining
-     FROM TRIP_SEATS_V
+     FROM AP_TRIP_SEATS_V
     WHERE trp_date BETWEEN ? AND ?
     ORDER BY trp_date, trp_dep_time`
 );
 
 router.get('/', (req, res) => {
-  const from = clean(req.query.from) || today();
-  if (!isValidDate(from)) {
+  const from = Clean(req.query.from) || Today();
+  if (!IsValidDate(from)) {
     return res.status(400).json({ message: 'Please choose a valid date' });
   }
   const end = new Date(`${from}T00:00:00`);

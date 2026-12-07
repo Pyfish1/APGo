@@ -65,8 +65,8 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage({ roles: ['A'] });
-      const e = APGo.escapeHtml;
+      await APGo.StartPage({ roles: ['A'] });
+      const e = APGo.EscapeHtml;
       const msg = document.getElementById('msg');
       const form = document.getElementById('form');
       const f = { date: form.querySelector('#f-date'), time: form.querySelector('#f-time'), route: form.querySelector('#f-route'), bus: form.querySelector('#f-bus') };
@@ -75,18 +75,18 @@
       let trips = [];
       let editing = null;
 
-      dateEl.value = APGo.todayIso();
+      dateEl.value = APGo.TodayIso();
       f.date.min = dateEl.value;
 
       try {
-        const opt = await APGo.api('/api/manage_trips/options');
+        const opt = await APGo.Api('/api/manage_trips/options');
         const routeOptions = opt.routes.map((r) => `<option value="${e(r.id)}">${e(r.name)}</option>`).join('');
         f.route.insertAdjacentHTML('beforeend', routeOptions);
         routeEl.insertAdjacentHTML('beforeend', routeOptions);
         f.bus.insertAdjacentHTML('beforeend', opt.buses.map((b) =>
           `<option value="${e(b.id)}">${e(b.plate)} (${b.capacity} seats)</option>`).join(''));
       } catch (err) {
-        APGo.showMessage(msg, err.message);
+        APGo.ShowMessage(msg, err.message);
       }
 
       function setMode(trip) {
@@ -103,7 +103,7 @@
       async function load() {
         try {
           const q = `?date=${encodeURIComponent(dateEl.value)}&route=${encodeURIComponent(routeEl.value)}`;
-          ({ trips } = await APGo.api('/api/manage_trips' + q));
+          ({ trips } = await APGo.Api('/api/manage_trips' + q));
           document.getElementById('rows').innerHTML = trips.map((t) => `
             <tr>
               <td>${e(t.id)}</td>
@@ -111,13 +111,13 @@
               <td>${e(t.routeName)}</td>
               <td>${e(t.busPlate)}</td>
               <td class="num">${t.seatsBooked} / ${t.capacity}</td>
-              <td>${APGo.statusBadge(t.status)}</td>
+              <td>${APGo.StatusBadge(t.status)}</td>
               <td>${t.status === 'Scheduled' ? `
                 <button class="btn small secondary" type="button" data-edit="${e(t.id)}">Edit</button>
                 <button class="btn small secondary" type="button" data-cancel="${e(t.id)}">Cancel trip</button>` : ''}</td>
             </tr>`).join('') || '<tr><td colspan="7" class="empty">No trips on this date.</td></tr>';
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
 
@@ -127,7 +127,7 @@
         const ds = ev.target.dataset || {};
         if (ds.edit) {
           setMode(trips.find((t) => t.id === ds.edit));
-          APGo.showMessage(msg, '');
+          APGo.ShowMessage(msg, '');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         if (ds.cancel) {
@@ -135,10 +135,10 @@
           const warn = t.seatsBooked ? ` ${t.seatsBooked} student(s) have booked it.` : '';
           if (!confirm(`Cancel the ${t.time} ${t.routeName} trip?${warn}`)) return;
           try {
-            const data = await APGo.api(`/api/manage_trips/${encodeURIComponent(t.id)}/cancel`, { method: 'POST' });
-            APGo.showMessage(msg, data.message, 'success');
+            const data = await APGo.Api(`/api/manage_trips/${encodeURIComponent(t.id)}/cancel`, { method: 'POST' });
+            APGo.ShowMessage(msg, data.message, 'success');
           } catch (err) {
-            APGo.showMessage(msg, err.message);
+            APGo.ShowMessage(msg, err.message);
           }
           load();
         }
@@ -150,14 +150,14 @@
         const body = { date: f.date.value, time: f.time.value, route: f.route.value, bus: f.bus.value };
         try {
           const data = editing
-            ? await APGo.api('/api/manage_trips/' + encodeURIComponent(editing), { method: 'PUT', body })
-            : await APGo.api('/api/manage_trips', { method: 'POST', body });
-          APGo.showMessage(msg, data.message, 'success');
+            ? await APGo.Api('/api/manage_trips/' + encodeURIComponent(editing), { method: 'PUT', body })
+            : await APGo.Api('/api/manage_trips', { method: 'POST', body });
+          APGo.ShowMessage(msg, data.message, 'success');
           dateEl.value = body.date; // show the day just saved
           setMode(null);
           load();
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       });
 

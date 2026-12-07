@@ -27,17 +27,17 @@
   <script src="/js/common.js"></script>
   <script>
     (async () => {
-      await APGo.startPage();
-      const e = APGo.escapeHtml;
+      await APGo.StartPage();
+      const e = APGo.EscapeHtml;
       const form = document.getElementById('form');
       const msg = document.getElementById('msg');
-      form.from.value = APGo.todayIso();
+      form.from.value = APGo.TodayIso();
 
       async function load() {
         try {
-          const data = await APGo.api('/api/route_timetable?from=' + encodeURIComponent(form.from.value));
-          APGo.showMessage(msg, '');
-          document.getElementById('range').textContent = `Departures from ${APGo.formatDate(data.from)} to ${APGo.formatDate(data.to)}.`;
+          const data = await APGo.Api('/api/route_timetable?from=' + encodeURIComponent(form.from.value));
+          APGo.ShowMessage(msg, '');
+          document.getElementById('range').textContent = `Departures from ${APGo.FormatDate(data.from)} to ${APGo.FormatDate(data.to)}.`;
           document.getElementById('routes').innerHTML = data.routes.map((r) => {
             const byDate = {};
             r.trips.forEach((t) => (byDate[t.date] = byDate[t.date] || []).push(t));
@@ -47,7 +47,7 @@
                 <h2 style="margin-top:0">${e(r.name)}</h2>
                 <p class="muted">${e(r.origin)} to ${e(r.destination)}</p>
                 ${days.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Departures</th></tr></thead><tbody>${
-                  days.map((d) => `<tr><td style="white-space:nowrap">${e(APGo.formatDate(d))}</td><td>${
+                  days.map((d) => `<tr><td style="white-space:nowrap">${e(APGo.FormatDate(d))}</td><td>${
                     byDate[d].map((t) => t.status === 'Cancelled'
                       ? `<s class="muted">${e(t.time)}</s>`
                       : `<span title="${t.seatsRemaining} seats free">${e(t.time)}</span>`).join(' · ')
@@ -56,7 +56,7 @@
               </div>`;
           }).join('');
         } catch (err) {
-          APGo.showMessage(msg, err.message);
+          APGo.ShowMessage(msg, err.message);
         }
       }
 

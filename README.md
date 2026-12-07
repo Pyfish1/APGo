@@ -32,12 +32,24 @@ Then open http://localhost:3000.
 | `database/` | Schema, test data and setup script | Package 7 |
 | `docs/PROGRAMS.md` | The 25 programs and screens, by package | Package 7 |
 
-**Adding a program:** copy `docs/page_template.html` to `public/<program>.html`, create `server/routes/<program>.js` (copy the pattern from `server/routes/view_trips.js`), and add your page to the `NAV` list at the top of `public/js/common.js`. You do not need to edit `server.js`.
+**Adding a program:** copy `docs/page_template.html` to `public/<program>.html`, copy `docs/route_template.js` to `server/routes/<program>.js`, fill in the profile at the top of both, and add your page to the `NAV` list at the top of `public/js/common.js`. You do not need to edit `server.js`.
 
 ## Rules for everyone's code
 
 1. Program names are lower case with underscores and must match `docs/PROGRAMS.md` (they are also the names used in the report).
-2. Always use `?` placeholders in SQL: `db.prepare('SELECT * FROM USER_T WHERE usr_id = ?').get(id)`.
+2. Always use `?` placeholders in SQL: `db.prepare('SELECT * FROM AP_USER_T WHERE usr_id = ?').get(id)`.
 3. Check formats with `server/validate.js` before touching the database.
-4. Protect every route with `requireLogin` or `requireRole('S' | 'T' | 'A')` from `server/auth.js`.
+4. Protect every route with `RequireLogin` or `RequireRole('S' | 'T' | 'A')` from `server/auth.js`.
 5. Reply with `{ message: '...' }` on errors, using the exact messages from the structured English in the report.
+
+## Coding standards (from the lecturer, 4 Dec 2026)
+
+These are checked when the report is marked and at the presentation.
+
+1. **Every program starts with a profile**: programmer (Mr./Ms., full name, organisation), program name, a two-line description, the date first written and the date last modified. Update "Last Modified" whenever you change the file. Copy the profile from the templates (`/* */` in `.js`, `<!-- -->` in `.html`, `--` in `.sql`).
+2. **Comment the important lines**: validation, transactions, security checks and anything that is not obvious.
+3. **Function names start with a capital letter**: `FindMyBooking`, `RequireRole`, `APGo.ShowMessage`. Variables stay as they are (`tripId`).
+4. **SQL keywords and aggregate functions in UPPERCASE**: `SELECT`, `COUNT`, `FROM`, `WHERE`, `ORDER BY`.
+5. **Table names are UPPERCASE, start with the project prefix `AP_` and end with `_T`**: `AP_USER_T`, `AP_BUS_T`, `AP_ROUTE_T`, `AP_TRIP_T`, `AP_BOOKING_T` (view: `AP_TRIP_SEATS_V`).
+6. **Attribute names in lowercase**: `usr_id`, `bkg_seat_no`.
+7. Keep the indentation tidy (2 spaces).
