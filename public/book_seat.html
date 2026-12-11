@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: book_seat.js – Package 3 Booking, Cancellation and History (owner: Chan Hao Wen) -->
+<!--
+  Programmer    : Mr. Chan Hao Wen, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : book_seat.html
+  Description   : Screen of book_seat.js: shows the chosen trip and seat for the student to
+                  confirm, then books it and opens the booking confirmation.
+  First Written : 03/12/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -38,6 +45,7 @@
       const params = new URLSearchParams(location.search);
       const tripId = params.get('trip') || '';
       const seat = Number(params.get('seat'));
+      // Link back to this trip's seat map.
       const seatMap = '/trip_seats?trip=' + encodeURIComponent(tripId);
       document.getElementById('back').href = seatMap;
       const confirmBtn = document.getElementById('confirm');
@@ -45,7 +53,7 @@
 
       // After a problem, offer the way forward from the structured English:
       // seat taken -> choose another seat; already booked -> see that booking.
-      function showProblem(err) {
+      function ShowProblem(err) {
         APGo.ShowMessage(msg, err.message);
         const ref = err.data && err.data.ref;
         next.innerHTML = ref
@@ -55,6 +63,7 @@
       }
 
       try {
+        // Check the trip and seat before showing the Confirm button.
         const data = await APGo.Api(`/api/book_seat?trip=${encodeURIComponent(tripId)}&seat=${seat}`);
         const t = data.trip;
         document.getElementById('route').textContent = `${t.routeName} (${t.origin} to ${t.destination})`;
@@ -64,19 +73,21 @@
         document.getElementById('seat').innerHTML = `<strong>${data.seat}</strong>`;
         document.getElementById('details').hidden = false;
       } catch (err) {
-        showProblem(err);
+        ShowProblem(err);
         return;
       }
 
       confirmBtn.addEventListener('click', async () => {
+        // Stop a second click while the booking is being saved.
         confirmBtn.disabled = true;
         confirmBtn.textContent = 'Booking…';
         try {
           const data = await APGo.Api('/api/book_seat', { method: 'POST', body: { trip: tripId, seat } });
+          // Booked: go to the confirmation page.
           location.href = '/booking_confirmation?ref=' + encodeURIComponent(data.ref);
         } catch (err) {
           document.getElementById('details').hidden = true;
-          showProblem(err);
+          ShowProblem(err);
         }
       });
     })();

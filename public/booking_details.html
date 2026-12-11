@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: booking_details.js – Package 3 Booking, Cancellation and History (owner: Chan Hao Wen) -->
+<!--
+  Programmer    : Mr. Chan Hao Wen, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : booking_details.html
+  Description   : Screen of booking_details.js: one booking in full, with buttons to open the
+                  digital ticket and to cancel the booking.
+  First Written : 03/12/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -37,7 +44,8 @@
       const ref = new URLSearchParams(location.search).get('ref') || '';
       const actions = document.getElementById('actions');
 
-      async function load() {
+      // Fills in the booking details and the buttons that fit its status.
+      async function Load() {
         try {
           const { booking: b } = await APGo.Api('/api/booking_details/' + encodeURIComponent(ref));
           document.getElementById('ref').textContent = b.ref;
@@ -51,6 +59,7 @@
           document.getElementById('boarded-row').hidden = !b.boardedAt;
           document.getElementById('boarded').textContent = b.boardedAt || '';
           const ticket = `/digital_ticket?ref=${encodeURIComponent(b.ref)}`;
+          // Ticket for upcoming or boarded bookings; Cancel only while it can be cancelled.
           actions.innerHTML =
             (b.status === 'Upcoming' || b.status === 'Boarded' ? `<a class="btn" href="${ticket}">Open digital ticket</a>` : '') +
             (b.canCancel ? '<button class="btn secondary" type="button" id="cancel">Cancel booking</button>' : '');
@@ -62,6 +71,7 @@
 
       actions.addEventListener('click', async (ev) => {
         if (ev.target.id !== 'cancel') return;
+        // Ask before cancelling: the seat goes back to other students.
         if (!confirm(`Cancel booking ${ref}? Your seat will be released for other students.`)) return;
         ev.target.disabled = true;
         try {
@@ -70,10 +80,10 @@
         } catch (err) {
           APGo.ShowMessage(msg, err.message);
         }
-        load();
+        Load();
       });
 
-      load();
+      Load();
     })();
   </script>
 </body>

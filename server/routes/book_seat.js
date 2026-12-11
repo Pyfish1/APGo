@@ -1,6 +1,11 @@
-// Program: book_seat.js – Process 5.0 Book a Seat
-// Package 3 – Booking, Cancellation and History (owner: Chan Hao Wen)
-//
+/*
+ * Programmer    : Mr. Chan Hao Wen, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : book_seat.js
+ * Description   : Books a seat: checks the chosen trip and seat, then saves the booking with a
+ *                 booking reference and a QR code. Two students cannot book the same seat.
+ * First Written : 03/12/2026
+ * Last Modified : 07/12/2026
+ */
 // GET  /api/book_seat?trip=T0000003&seat=12   check the chosen trip and seat before confirming
 // POST /api/book_seat  { trip, seat }          book the seat; replies with the booking reference
 //
@@ -23,6 +28,7 @@ const getTrip = db.prepare('SELECT * FROM AP_TRIP_SEATS_V WHERE trp_id = ?');
 const seatTaken = db.prepare(
   `SELECT 1 FROM AP_BOOKING_T WHERE trp_id = ? AND bkg_seat_no = ? AND bkg_status = 'C'`
 );
+// A student may have only one confirmed booking per trip.
 const myBookingOnTrip = db.prepare(
   `SELECT bkg_ref, bkg_seat_no FROM AP_BOOKING_T WHERE usr_id = ? AND trp_id = ? AND bkg_status = 'C'`
 );
@@ -33,14 +39,16 @@ const insertBooking = db.prepare(
 );
 
 // Checks the trip and seat. Returns { status, message } when the booking cannot go ahead.
-function check(tripId, seat, userId) {
+function CheckBooking(tripId, seat, userId) {
   if (!/^T[0-9]{7}$/.test(tripId || '')) return { status: 400, message: 'Please choose a trip' };
   const row = getTrip.get(tripId);
   if (!row) return { status: 404, message: 'This trip does not exist' };
   const trip = ToTrip(row);
+  // The seat must exist on this bus.
   if (!Number.isInteger(seat) || seat < 1 || seat > trip.capacity) {
     return { status: 400, message: 'Please choose a seat on the seat map', trip };
   }
+  // Cancelled or departed trips cannot be booked.
   if (trip.status !== 'Scheduled') {
     return { status: 409, message: `This trip is ${trip.status.toLowerCase()} and cannot be booked`, trip };
   }
@@ -50,7 +58,8 @@ function check(tripId, seat, userId) {
   return { trip };
 }
 
-function tripSummary(row, trip) {
+// The trip details shown on the confirm booking page.
+function TripSummary(row, trip) {
   return {
     id: trip.id,
     date: trip.date,
@@ -64,24 +73,26 @@ function tripSummary(row, trip) {
 }
 
 router.get('/', (req, res) => {
+  // GET only checks; nothing is saved yet.
   const tripId = String(req.query.trip || '');
   const seat = Number(req.query.seat);
-  const result = check(tripId, seat, req.user.id);
+  const result = CheckBooking(tripId, seat, req.user.id);
   const row = getTrip.get(tripId);
-  const trip = row ? tripSummary(row, ToTrip(row)) : null;
+  const trip = row ? TripSummary(row, ToTrip(row)) : null;
   if (result.status) {
     return res.status(result.status).json({ message: result.message, trip, seat, ref: result.ref });
   }
   res.json({ trip, seat });
 });
 
+// POST books the seat inside a transaction.
 router.post('/', (req, res) => {
   const tripId = String((req.body && req.body.trip) || '');
   const seat = Number(req.body && req.body.seat);
   try {
     const booking = Transaction(() => {
       // Check the seat again inside the transaction: another student may have just taken it.
-      const result = check(tripId, seat, req.user.id);
+      const result = CheckBooking(tripId, seat, req.user.id);
       if (result.status) {
         const err = new Error(result.message);
         err.status = result.status;

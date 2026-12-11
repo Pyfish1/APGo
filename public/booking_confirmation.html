@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: booking_confirmation.js – Package 3 Booking, Cancellation and History (owner: Chan Hao Wen) -->
+<!--
+  Programmer    : Mr. Chan Hao Wen, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : booking_confirmation.html
+  Description   : Screen of booking_confirmation.js: shows the new booking's reference, trip and
+                  seat, with its QR code and a link to the digital ticket.
+  First Written : 03/12/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -39,6 +46,7 @@
     (async () => {
       await APGo.StartPage({ roles: ['S'] });
       const msg = document.getElementById('msg');
+      // The booking reference comes from the address (?ref=BKG-000009).
       const ref = new URLSearchParams(location.search).get('ref') || '';
       try {
         const { booking: b } = await APGo.Api('/api/booking_confirmation/' + encodeURIComponent(ref));
@@ -53,6 +61,7 @@
 
         // The QR code image comes from the digital ticket program (Package 4).
         const qr = document.getElementById('qr');
+        // Show the QR box only once the image has loaded.
         qr.onload = () => { document.getElementById('qr-box').hidden = false; };
         qr.src = '/api/digital_ticket/' + encodeURIComponent(b.ref) + '/qr.svg';
       } catch (err) {

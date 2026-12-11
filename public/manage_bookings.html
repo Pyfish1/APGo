@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: manage_bookings.js – Package 3 Booking, Cancellation and History (owner: Chan Hao Wen) -->
+<!--
+  Programmer    : Mr. Chan Hao Wen, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : manage_bookings.html
+  Description   : Screen of manage_bookings.js: the student's upcoming bookings, each with Ticket
+                  and Cancel buttons, and their booking history.
+  First Written : 03/12/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -42,7 +49,8 @@
       const msg = document.getElementById('msg');
       const upcomingEl = document.getElementById('upcoming');
 
-      function row(b, last) {
+      // One table row; last is the final cell (buttons or a status badge).
+      function Row(b, last) {
         const link = `/booking_details?ref=${encodeURIComponent(b.ref)}`;
         return `<tr>
           <td><a href="${link}">${e(b.ref)}</a></td>
@@ -54,16 +62,17 @@
         </tr>`;
       }
 
-      async function load() {
+      // Gets the bookings and fills both tables.
+      async function Load() {
         try {
           const data = await APGo.Api('/api/manage_bookings');
           upcomingEl.innerHTML = data.upcoming.length
-            ? data.upcoming.map((b) => row(b, `
+            ? data.upcoming.map((b) => Row(b, `
                 <a class="btn small" href="/digital_ticket?ref=${encodeURIComponent(b.ref)}">Ticket</a>
                 <button class="btn small secondary" type="button" data-cancel="${e(b.ref)}">Cancel</button>`)).join('')
             : '<tr><td colspan="6" class="empty">You have no upcoming bookings. <a href="/view_trips">Find a trip</a></td></tr>';
           document.getElementById('history').innerHTML = data.history.length
-            ? data.history.map((b) => row(b, APGo.StatusBadge(b.status))).join('')
+            ? data.history.map((b) => Row(b, APGo.StatusBadge(b.status))).join('')
             : '<tr><td colspan="6" class="empty">No past or cancelled bookings yet.</td></tr>';
         } catch (err) {
           APGo.ShowMessage(msg, err.message);
@@ -71,10 +80,13 @@
       }
 
       upcomingEl.addEventListener('click', async (ev) => {
+        // Only the Cancel buttons react to clicks in this table.
         const btn = ev.target.closest('[data-cancel]');
         if (!btn) return;
         const ref = btn.dataset.cancel;
+        // Ask before cancelling: the seat goes back to other students.
         if (!confirm(`Cancel booking ${ref}? Your seat will be released for other students.`)) return;
+        // Stop a second click while cancelling.
         btn.disabled = true;
         try {
           const data = await APGo.Api('/api/manage_bookings/cancel', { method: 'POST', body: { ref } });
@@ -82,10 +94,10 @@
         } catch (err) {
           APGo.ShowMessage(msg, err.message);
         }
-        load();
+        Load();
       });
 
-      load();
+      Load();
     })();
   </script>
 </body>
