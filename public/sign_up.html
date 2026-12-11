@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: sign_up.js – Package 1 Accounts and Security (owner: Isaac Hen Zhi Heng) -->
+<!--
+  Programmer    : Mr. Isaac Hen Zhi Heng, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : sign_up.html
+  Description   : Screen of sign_up.js: the student sign-up form (name, APU email id, TP number,
+                  contact number and password). On success it goes to the sign-in page.
+  First Written : 29/11/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -13,6 +20,7 @@
       <h1>Create a student account</h1>
       <p class="subtitle">Use your APU email id and TP number.</p>
       <div id="msg" class="message"></div>
+      <!-- novalidate: the server checks every field and returns one clear message. -->
       <form id="form" novalidate>
         <div class="row">
           <div class="field">
@@ -55,6 +63,7 @@
   <script>
     (async () => {
       const user = await APGo.StartPage();
+      // Already signed in: go to the home page instead.
       if (user) { location.href = '/'; return; }
 
       const form = document.getElementById('form');
@@ -63,6 +72,7 @@
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         APGo.ShowMessage(msg, '');
+        // Check the two passwords match before sending the form.
         if (form.password.value !== form.confirm.value) {
           APGo.ShowMessage(msg, 'The two passwords do not match');
           form.confirm.focus();
@@ -83,6 +93,7 @@
           location.href = '/sign_in?created=1';
         } catch (err) {
           APGo.ShowMessage(msg, err.message);
+          // Put the cursor in the field the server said is wrong.
           (form[err.data && err.data.field] || form.fname).focus();
         }
       });

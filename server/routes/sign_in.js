@@ -1,6 +1,11 @@
-// Program: sign_in.js – Process 2.0 Sign-in / Sign-out
-// Package 1 – Accounts and Security (owner: Isaac Hen Zhi Heng)
-//
+/*
+ * Programmer    : Mr. Isaac Hen Zhi Heng, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : sign_in.js
+ * Description   : Signs a student, shuttle staff member or administrator in. Checks the email id and
+ *                 password, compares the password hash and starts the session.
+ * First Written : 29/11/2026
+ * Last Modified : 07/12/2026
+ */
 // POST /api/sign_in  { email, password }
 
 const express = require('express');
@@ -10,6 +15,7 @@ const { IsValidEmail, IsValidPassword, Clean } = require('../validate');
 
 const router = express.Router();
 
+// Look up the account by email id, ignoring upper and lower case.
 const findByEmail = db.prepare(
   'SELECT usr_id, usr_pwd, usr_status FROM AP_USER_T WHERE usr_email_id = ? COLLATE NOCASE'
 );
@@ -26,9 +32,11 @@ router.post('/', (req, res, next) => {
   }
 
   const user = findByEmail.get(email);
+  // One message for a wrong email or password, so it does not reveal which accounts exist.
   if (!user || !bcrypt.compareSync(password, user.usr_pwd)) {
     return res.status(401).json({ message: 'Please enter a valid email id and password' });
   }
+  // A deactivated account (status D) cannot sign in.
   if (user.usr_status !== 'A') {
     return res.status(403).json({ message: 'This account has been deactivated. Please contact the administrator.' });
   }

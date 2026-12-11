@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: sign_out.js – Package 1 Accounts and Security (owner: Isaac Hen Zhi Heng) -->
+<!--
+  Programmer    : Mr. Isaac Hen Zhi Heng, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : sign_out.html
+  Description   : Screen of sign_out.js: signs the user out as soon as the page opens and shows
+                  the result, with a button to sign in again.
+  First Written : 29/11/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -21,11 +28,13 @@
     (async () => {
       const msg = document.getElementById('msg');
       try {
+        // Sign out as soon as the page opens.
         const data = await APGo.Api('/api/sign_out', { method: 'POST' });
         document.getElementById('title').textContent = data.message;
       } catch (err) {
         APGo.ShowMessage(msg, err.message);
       }
+      // Draw the header now that the user is signed out.
       APGo.StartPage();
     })();
   </script>

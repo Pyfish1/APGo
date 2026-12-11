@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: my_profile.js – Package 1 Accounts and Security (owner: Isaac Hen Zhi Heng) -->
+<!--
+  Programmer    : Mr. Isaac Hen Zhi Heng, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : my_profile.html
+  Description   : Screen of my_profile.js: shows the signed-in user's details, with one form to
+                  change the contact number and one to change the password.
+  First Written : 29/11/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -59,10 +66,12 @@
       const contactForm = document.getElementById('contact-form');
       const passwordForm = document.getElementById('password-form');
 
-      async function load() {
+      // Fills in the account details table and the contact number.
+      async function Load() {
         const p = await APGo.Api('/api/my_profile');
         document.getElementById('role').textContent = p.role;
         const rows = [['User id', p.id], ['Name', p.firstName + ' ' + p.lastName], ['Email id', p.email]];
+        // Only students have a TP number.
         if (p.tpNumber) rows.push(['TP number', p.tpNumber]);
         document.getElementById('details').innerHTML = rows
           .map(([k, v]) => `<tr><th style="width:40%">${e(k)}</th><td>${e(v)}</td></tr>`)
@@ -82,6 +91,7 @@
 
       passwordForm.addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        // Check the two new passwords match before sending.
         if (passwordForm.password.value !== passwordForm.confirm.value) {
           APGo.ShowMessage(msgPassword, 'The two passwords do not match');
           return;
@@ -92,13 +102,14 @@
             body: { current: passwordForm.current.value, password: passwordForm.password.value },
           });
           APGo.ShowMessage(msgPassword, data.message, 'success');
+          // Clear the password fields after a successful change.
           passwordForm.reset();
         } catch (err) {
           APGo.ShowMessage(msgPassword, err.message);
         }
       });
 
-      try { await load(); } catch (err) { APGo.ShowMessage(msgDetails, err.message); }
+      try { await Load(); } catch (err) { APGo.ShowMessage(msgDetails, err.message); }
     })();
   </script>
 </body>

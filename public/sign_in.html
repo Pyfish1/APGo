@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: sign_in.js – Package 1 Accounts and Security (owner: Isaac Hen Zhi Heng) -->
+<!--
+  Programmer    : Mr. Isaac Hen Zhi Heng, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : sign_in.html
+  Description   : Screen of sign_in.js: the sign-in form for every user type, with links to sign up
+                  and to recover a forgotten password.
+  First Written : 29/11/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -35,10 +42,12 @@
   <script>
     (async () => {
       const user = await APGo.StartPage();
+      // Already signed in: go to the home page instead.
       if (user) { location.href = '/'; return; }
 
       const form = document.getElementById('form');
       const msg = document.getElementById('msg');
+      // ?created=1 and ?reset=1 come from the sign-up and reset password pages.
       const params = new URLSearchParams(location.search);
       if (params.get('reset') === '1') APGo.ShowMessage(msg, 'Your password has been reset. Please sign in.', 'success');
       if (params.get('created') === '1') APGo.ShowMessage(msg, 'Your account has been created. Please sign in.', 'success');
@@ -51,6 +60,7 @@
             method: 'POST',
             body: { email: form.email.value, password: form.password.value },
           });
+          // Go back to the page that asked for sign-in, but only to a page on this site.
           const next = params.get('next');
           location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
         } catch (err) {
