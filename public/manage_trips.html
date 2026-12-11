@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: manage_trips.js – Package 5 Admin Buses, Routes and Schedules (owner: Lee Weng Tim) -->
+<!--
+  Programmer    : Mr. Lee Weng Tim, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : manage_trips.html
+  Description   : Screen of manage_trips.js: the trips on a chosen date and route, with Edit and
+                  Cancel trip buttons, and a form to add or edit a trip.
+  First Written : 03/12/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -76,9 +83,11 @@
       let editing = null;
 
       dateEl.value = APGo.TodayIso();
+      // New trips cannot be dated in the past.
       f.date.min = dateEl.value;
 
       try {
+        // Fill the route and bus drop-downs (active buses only).
         const opt = await APGo.Api('/api/manage_trips/options');
         const routeOptions = opt.routes.map((r) => `<option value="${e(r.id)}">${e(r.name)}</option>`).join('');
         f.route.insertAdjacentHTML('beforeend', routeOptions);
@@ -89,7 +98,8 @@
         APGo.ShowMessage(msg, err.message);
       }
 
-      function setMode(trip) {
+      // Switches the form between adding a trip (null) and editing the given trip.
+      function SetMode(trip) {
         editing = trip ? trip.id : null;
         document.getElementById('form-title').textContent = trip ? `Edit trip ${trip.id}` : 'Add a trip';
         document.getElementById('save').textContent = trip ? 'Save changes' : 'Add trip';
@@ -100,7 +110,8 @@
         f.bus.value = trip ? trip.busId : '';
       }
 
-      async function load() {
+      // Gets the trips for the chosen date and route and fills the table.
+      async function Load() {
         try {
           const q = `?date=${encodeURIComponent(dateEl.value)}&route=${encodeURIComponent(routeEl.value)}`;
           ({ trips } = await APGo.Api('/api/manage_trips' + q));
@@ -121,18 +132,19 @@
         }
       }
 
-      document.getElementById('filter').addEventListener('submit', (ev) => { ev.preventDefault(); load(); });
+      document.getElementById('filter').addEventListener('submit', (ev) => { ev.preventDefault(); Load(); });
 
       document.getElementById('rows').addEventListener('click', async (ev) => {
         const ds = ev.target.dataset || {};
         if (ds.edit) {
-          setMode(trips.find((t) => t.id === ds.edit));
+          SetMode(trips.find((t) => t.id === ds.edit));
           APGo.ShowMessage(msg, '');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         if (ds.cancel) {
           const t = trips.find((x) => x.id === ds.cancel);
           const warn = t.seatsBooked ? ` ${t.seatsBooked} student(s) have booked it.` : '';
+          // Ask first, and say how many students have booked it.
           if (!confirm(`Cancel the ${t.time} ${t.routeName} trip?${warn}`)) return;
           try {
             const data = await APGo.Api(`/api/manage_trips/${encodeURIComponent(t.id)}/cancel`, { method: 'POST' });
@@ -140,28 +152,29 @@
           } catch (err) {
             APGo.ShowMessage(msg, err.message);
           }
-          load();
+          Load();
         }
       });
-      document.getElementById('cancel-edit').addEventListener('click', () => setMode(null));
+      document.getElementById('cancel-edit').addEventListener('click', () => SetMode(null));
 
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const body = { date: f.date.value, time: f.time.value, route: f.route.value, bus: f.bus.value };
         try {
+          // PUT changes the trip being edited; POST adds a new one.
           const data = editing
             ? await APGo.Api('/api/manage_trips/' + encodeURIComponent(editing), { method: 'PUT', body })
             : await APGo.Api('/api/manage_trips', { method: 'POST', body });
           APGo.ShowMessage(msg, data.message, 'success');
           dateEl.value = body.date; // show the day just saved
-          setMode(null);
-          load();
+          SetMode(null);
+          Load();
         } catch (err) {
           APGo.ShowMessage(msg, err.message);
         }
       });
 
-      load();
+      Load();
     })();
   </script>
 </body>

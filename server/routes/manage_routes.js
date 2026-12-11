@@ -1,6 +1,11 @@
-// Program: manage_routes.js – Process 8.0 Manage Buses, Routes & Schedules
-// Package 5 – Admin Buses, Routes and Schedules (owner: Lee Weng Tim)
-//
+/*
+ * Programmer    : Mr. Lee Weng Tim, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : manage_routes.js
+ * Description   : Manage routes for administrators: lists every route, adds a route and edits a
+ *                 route's name, origin and destination.
+ * First Written : 03/12/2026
+ * Last Modified : 07/12/2026
+ */
 // GET  /api/manage_routes        every route, with its number of upcoming trips
 // POST /api/manage_routes        { name, origin, destination }  add a route
 // PUT  /api/manage_routes/R0001  { name, origin, destination }  edit a route
@@ -11,12 +16,14 @@ const { RequireRole } = require('../auth');
 const { Clean } = require('../validate');
 
 const router = express.Router();
+// Administrators only.
 router.use(RequireRole('A'));
 
 const MSG_INVALID = 'Please complete all fields correctly';
 const MSG_SAVED = 'Details saved';
 const MSG_DUPLICATE = 'A route with this name already exists';
 
+// Each route with how many upcoming scheduled trips it has.
 const listRoutes = db.prepare(
   `SELECT r.rte_id, r.rte_name, r.rte_origin, r.rte_destination,
           (SELECT COUNT(*) FROM AP_TRIP_T t
@@ -25,6 +32,7 @@ const listRoutes = db.prepare(
      FROM AP_ROUTE_T r ORDER BY r.rte_id`
 );
 const getRoute = db.prepare('SELECT 1 FROM AP_ROUTE_T WHERE rte_id = ?');
+// Another route already using this name (ignoring case).
 const nameUsed = db.prepare('SELECT rte_id FROM AP_ROUTE_T WHERE rte_name = ? COLLATE NOCASE AND rte_id <> ?');
 const insertRoute = db.prepare(
   'INSERT INTO AP_ROUTE_T (rte_id, rte_name, rte_origin, rte_destination) VALUES (?, ?, ?, ?)'
@@ -34,7 +42,7 @@ const updateRoute = db.prepare(
 );
 
 // Name up to 50 characters; origin and destination up to 40 characters and not the same place.
-function readRoute(body) {
+function ReadRoute(body) {
   const name = Clean(body && body.name).replace(/\s+/g, ' ');
   const origin = Clean(body && body.origin).replace(/\s+/g, ' ');
   const destination = Clean(body && body.destination).replace(/\s+/g, ' ');
@@ -60,9 +68,10 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', (req, res) => {
-  const route = readRoute(req.body);
+  const route = ReadRoute(req.body);
   if (!route) return res.status(400).json({ message: MSG_INVALID });
   const id = Transaction(() => {
+    // Check and insert in one transaction, so the name stays unique.
     if (nameUsed.get(route.name, '')) return null;
     const newId = NextId('AP_ROUTE_T');
     insertRoute.run(newId, route.name, route.origin, route.destination);
@@ -77,7 +86,7 @@ router.put('/:id', (req, res) => {
   if (!/^R[0-9]{4}$/.test(id) || !getRoute.get(id)) {
     return res.status(404).json({ message: 'This route does not exist' });
   }
-  const route = readRoute(req.body);
+  const route = ReadRoute(req.body);
   if (!route) return res.status(400).json({ message: MSG_INVALID });
   if (nameUsed.get(route.name, id)) return res.status(409).json({ message: MSG_DUPLICATE });
   updateRoute.run(route.name, route.origin, route.destination, id);

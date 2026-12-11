@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: manage_buses.js – Package 5 Admin Buses, Routes and Schedules (owner: Lee Weng Tim) -->
+<!--
+  Programmer    : Mr. Lee Weng Tim, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : manage_buses.html
+  Description   : Screen of manage_buses.js: the bus list with an Edit button on each bus, and a
+                  form to add a bus or edit the chosen one.
+  First Written : 03/12/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -61,7 +68,8 @@
       let buses = [];
       let editing = null; // bus id being edited, or null when adding
 
-      function setMode(bus) {
+      // Switches the form between adding a bus (null) and editing the given bus.
+      function SetMode(bus) {
         editing = bus ? bus.id : null;
         document.getElementById('form-title').textContent = bus ? `Edit bus ${bus.id}` : 'Add a bus';
         document.getElementById('save').textContent = bus ? 'Save changes' : 'Add bus';
@@ -71,7 +79,8 @@
         f.status.value = bus && bus.status === 'Maintenance' ? 'M' : 'A';
       }
 
-      async function load() {
+      // Gets every bus and fills the table.
+      async function Load() {
         try {
           ({ buses } = await APGo.Api('/api/manage_buses'));
           document.getElementById('rows').innerHTML = buses.map((b) => `
@@ -89,30 +98,32 @@
       }
 
       document.getElementById('rows').addEventListener('click', (ev) => {
+        // Edit button pressed: load that bus into the form.
         const id = ev.target.dataset && ev.target.dataset.edit;
         if (!id) return;
-        setMode(buses.find((b) => b.id === id));
+        SetMode(buses.find((b) => b.id === id));
         APGo.ShowMessage(msg, '');
         f.plate.focus();
       });
-      document.getElementById('cancel-edit').addEventListener('click', () => setMode(null));
+      document.getElementById('cancel-edit').addEventListener('click', () => SetMode(null));
 
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const body = { plate: f.plate.value, capacity: Number(f.capacity.value), status: f.status.value };
         try {
+          // PUT changes the bus being edited; POST adds a new one.
           const data = editing
             ? await APGo.Api('/api/manage_buses/' + encodeURIComponent(editing), { method: 'PUT', body })
             : await APGo.Api('/api/manage_buses', { method: 'POST', body });
           APGo.ShowMessage(msg, data.message, 'success');
-          setMode(null);
-          load();
+          SetMode(null);
+          Load();
         } catch (err) {
           APGo.ShowMessage(msg, err.message);
         }
       });
 
-      load();
+      Load();
     })();
   </script>
 </body>

@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: manage_routes.js – Package 5 Admin Buses, Routes and Schedules (owner: Lee Weng Tim) -->
+<!--
+  Programmer    : Mr. Lee Weng Tim, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : manage_routes.html
+  Description   : Screen of manage_routes.js: the route list with an Edit button on each route,
+                  and a form to add a route or edit the chosen one.
+  First Written : 03/12/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -58,7 +65,8 @@
       let routes = [];
       let editing = null;
 
-      function setMode(route) {
+      // Switches the form between adding a route (null) and editing the given route.
+      function SetMode(route) {
         editing = route ? route.id : null;
         document.getElementById('form-title').textContent = route ? `Edit route ${route.id}` : 'Add a route';
         document.getElementById('save').textContent = route ? 'Save changes' : 'Add route';
@@ -66,7 +74,8 @@
         for (const k of Object.keys(f)) f[k].value = route ? route[k] : '';
       }
 
-      async function load() {
+      // Gets every route and fills the table.
+      async function Load() {
         try {
           ({ routes } = await APGo.Api('/api/manage_routes'));
           document.getElementById('rows').innerHTML = routes.map((r) => `
@@ -84,30 +93,32 @@
       }
 
       document.getElementById('rows').addEventListener('click', (ev) => {
+        // Edit button pressed: load that route into the form.
         const id = ev.target.dataset && ev.target.dataset.edit;
         if (!id) return;
-        setMode(routes.find((r) => r.id === id));
+        SetMode(routes.find((r) => r.id === id));
         APGo.ShowMessage(msg, '');
         f.name.focus();
       });
-      document.getElementById('cancel-edit').addEventListener('click', () => setMode(null));
+      document.getElementById('cancel-edit').addEventListener('click', () => SetMode(null));
 
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const body = { name: f.name.value, origin: f.origin.value, destination: f.destination.value };
         try {
+          // PUT changes the route being edited; POST adds a new one.
           const data = editing
             ? await APGo.Api('/api/manage_routes/' + encodeURIComponent(editing), { method: 'PUT', body })
             : await APGo.Api('/api/manage_routes', { method: 'POST', body });
           APGo.ShowMessage(msg, data.message, 'success');
-          setMode(null);
-          load();
+          SetMode(null);
+          Load();
         } catch (err) {
           APGo.ShowMessage(msg, err.message);
         }
       });
 
-      load();
+      Load();
     })();
   </script>
 </body>

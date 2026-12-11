@@ -1,6 +1,11 @@
-// Program: manage_buses.js – Process 8.0 Manage Buses, Routes & Schedules
-// Package 5 – Admin Buses, Routes and Schedules (owner: Lee Weng Tim)
-//
+/*
+ * Programmer    : Mr. Lee Weng Tim, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : manage_buses.js
+ * Description   : Manage buses for administrators: lists every bus, adds a bus and edits a bus's
+ *                 plate number, seat capacity and status.
+ * First Written : 03/12/2026
+ * Last Modified : 07/12/2026
+ */
 // GET  /api/manage_buses        every bus, with its number of upcoming trips
 // POST /api/manage_buses        { plate, capacity, status }  add a bus
 // PUT  /api/manage_buses/B0001  { plate, capacity, status }  edit a bus
@@ -11,11 +16,13 @@ const { RequireRole } = require('../auth');
 const { Clean } = require('../validate');
 
 const router = express.Router();
+// Administrators only.
 router.use(RequireRole('A'));
 
 const MSG_INVALID = 'Please complete all fields correctly';
 const MSG_SAVED = 'Details saved';
 
+// Each bus with how many upcoming scheduled trips it has.
 const listBuses = db.prepare(
   `SELECT b.bus_id, b.bus_plate_no, b.bus_capacity, b.bus_status,
           (SELECT COUNT(*) FROM AP_TRIP_T t
@@ -24,6 +31,7 @@ const listBuses = db.prepare(
      FROM AP_BUS_T b ORDER BY b.bus_id`
 );
 const getBus = db.prepare('SELECT * FROM AP_BUS_T WHERE bus_id = ?');
+// Another bus already using this plate number (ignoring case).
 const plateUsed = db.prepare('SELECT bus_id FROM AP_BUS_T WHERE bus_plate_no = ? COLLATE NOCASE AND bus_id <> ?');
 const upcomingTrips = db.prepare(
   `SELECT COUNT(*) AS n FROM AP_TRIP_T
@@ -36,7 +44,8 @@ const updateBus = db.prepare(
   'UPDATE AP_BUS_T SET bus_plate_no = ?, bus_capacity = ?, bus_status = ? WHERE bus_id = ?'
 );
 
-function toBus(r) {
+// Turns an AP_BUS_T row into the bus the page uses.
+function ToBus(r) {
   return {
     id: r.bus_id,
     plate: r.bus_plate_no,
@@ -48,7 +57,7 @@ function toBus(r) {
 
 // Plate number: 2 to 10 letters, digits and single spaces, with at least one letter and one digit.
 // Capacity: a whole number of seats from 1 to 99. Status: A = Active, M = Under maintenance.
-function readBus(body) {
+function ReadBus(body) {
   const plate = Clean(body && body.plate).toUpperCase().replace(/\s+/g, ' ');
   const capacity = Number(body && body.capacity);
   const status = Clean(body && body.status) || 'A';
@@ -61,13 +70,14 @@ function readBus(body) {
 
 router.get('/', (req, res) => {
   const d = Today();
-  res.json({ buses: listBuses.all(d, d, NowTime()).map(toBus) });
+  res.json({ buses: listBuses.all(d, d, NowTime()).map(ToBus) });
 });
 
 router.post('/', (req, res) => {
-  const bus = readBus(req.body);
+  const bus = ReadBus(req.body);
   if (!bus) return res.status(400).json({ message: MSG_INVALID });
   const id = Transaction(() => {
+    // Check and insert in one transaction, so two admins cannot add the same plate.
     if (plateUsed.get(bus.plate, '')) return null;
     const newId = NextId('AP_BUS_T');
     insertBus.run(newId, bus.plate, bus.capacity, bus.status);
@@ -82,12 +92,13 @@ router.put('/:id', (req, res) => {
   if (!/^B[0-9]{4}$/.test(id) || !getBus.get(id)) {
     return res.status(404).json({ message: 'This bus does not exist' });
   }
-  const bus = readBus(req.body);
+  const bus = ReadBus(req.body);
   if (!bus) return res.status(400).json({ message: MSG_INVALID });
   if (plateUsed.get(bus.plate, id)) {
     return res.status(409).json({ message: 'A bus with this plate number already exists' });
   }
   const d = Today();
+  // A bus with upcoming trips cannot go into maintenance.
   if (bus.status === 'M' && upcomingTrips.get(id, d, d, NowTime()).n > 0) {
     return res.status(409).json({
       message: 'This bus has upcoming trips. Move them to another bus or cancel them first',
