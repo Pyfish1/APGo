@@ -45,6 +45,7 @@ main { max-width: 1000px; margin: 0 auto; padding: 28px 16px 48px; }
 .card + .card { margin-top: 16px; }
 .narrow { max-width: 440px; margin: 0 auto; }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.grid > .card { margin-top: 0; }   /* cards side by side line up; the gap already spaces them */
 
 /* Forms */
 form .field { margin-bottom: 14px; }
