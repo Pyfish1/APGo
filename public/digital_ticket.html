@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: digital_ticket.js – Package 4 QR Tickets and Staff Boarding (owner: Wong Jia Hern) -->
+<!--
+  Programmer    : Mr. Wong Jia Hern, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : digital_ticket.html
+  Description   : Screen of digital_ticket.js: the student's digital ticket with its QR code,
+                  trip and seat. Refreshes every 5 seconds to show when it has been used.
+  First Written : 03/12/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -47,8 +54,10 @@
       await APGo.StartPage({ roles: ['S'] });
       const msg = document.getElementById('msg');
       const ref = new URLSearchParams(location.search).get('ref') || '';
+      // No reference given: go to My bookings.
       if (!ref) { location.href = '/manage_bookings'; return; }
 
+      // Note under the QR code for each ticket status.
       const NOTES = {
         Valid: 'Show this QR code to the shuttle staff when you board. It can be used once.',
         Used: 'This ticket has already been used.',
@@ -57,13 +66,15 @@
         Expired: 'This trip has departed. The ticket was not used.',
       };
 
-      async function load() {
+      // Gets the ticket and fills in the page.
+      async function Load() {
         try {
           const { ticket: t } = await APGo.Api('/api/digital_ticket/' + encodeURIComponent(ref));
           document.getElementById('route').textContent = t.trip.routeName;
           document.getElementById('status').innerHTML = APGo.StatusBadge(t.status);
           const qr = document.getElementById('qr');
           qr.innerHTML = t.qrSvg || ''; // SVG made by the server from the booking's QR code
+          // Style the QR code differently once the ticket has been used.
           qr.className = 'qr' + (t.status === 'Used' ? ' used' : '');
           qr.hidden = !t.qrSvg;
           document.getElementById('note').textContent = NOTES[t.status] || '';
@@ -83,7 +94,7 @@
       }
 
       // Refresh every 5 seconds so the ticket shows "Used" as soon as the staff scan it.
-      APGo.Every(5, load);
+      APGo.Every(5, Load);
     })();
   </script>
 </body>

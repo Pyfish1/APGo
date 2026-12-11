@@ -1,6 +1,11 @@
-// Program: digital_ticket.js – Process 7.0 Validate Ticket & Boarding (the student's side)
-// Package 4 – QR Tickets and Staff Boarding (owner: Wong Jia Hern)
-//
+/*
+ * Programmer    : Mr. Wong Jia Hern, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : digital_ticket.js
+ * Description   : Digital ticket: returns the student's ticket for one booking with its status and
+ *                 QR code, and the QR code alone as an SVG image.
+ * First Written : 03/12/2026
+ * Last Modified : 07/12/2026
+ */
 // GET /api/digital_ticket/BKG-000004          the ticket: trip, seat, status and QR code (as SVG)
 // GET /api/digital_ticket/BKG-000004/qr.svg   the QR code alone, as an image
 //
@@ -24,7 +29,8 @@ const TICKET_STATUS = {
   'Not boarded': 'Expired',
 };
 
-function qrSvg(code) {
+// Draws the QR code as SVG. Level M still scans with part of the code hidden.
+function QrSvg(code) {
   return QRCode.toString(code, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 });
 }
 
@@ -42,9 +48,10 @@ router.get('/:ref', async (req, res, next) => {
         status,
         seat: booking.seat,
         trip: booking.trip,
+        // Name on the ticket, from the signed-in user.
         passenger: `${req.user.firstName} ${req.user.lastName}`,
         boardedAt: booking.boardedAt,
-        qrSvg: showQr ? await qrSvg(row.bkg_qr_code) : null,
+        qrSvg: showQr ? await QrSvg(row.bkg_qr_code) : null,
       },
     });
   } catch (err) {
@@ -52,11 +59,13 @@ router.get('/:ref', async (req, res, next) => {
   }
 });
 
+// Used as an image by the booking confirmation page.
 router.get('/:ref/qr.svg', async (req, res, next) => {
   try {
     const row = FindMyBooking(req.params.ref, req.user.id);
     if (!row || ToBooking(row).status !== 'Upcoming') return res.status(404).end();
-    res.type('image/svg+xml').set('Cache-Control', 'no-store').send(await qrSvg(row.bkg_qr_code));
+    // no-store: the browser must not keep a copy of the QR code.
+    res.type('image/svg+xml').set('Cache-Control', 'no-store').send(await QrSvg(row.bkg_qr_code));
   } catch (err) {
     next(err);
   }
