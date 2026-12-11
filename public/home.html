@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: home.js – Package 2 Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe) -->
+<!--
+  Programmer    : Mr. Lam Ming Joe, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : home.html
+  Description   : Screen of home.js: the student home page with today's next departures, the
+                  student's next booking and quick links. Refreshes every 5 seconds.
+  First Written : 29/11/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -43,15 +50,17 @@
       const e = APGo.EscapeHtml;
       const msg = document.getElementById('msg');
 
-      async function load() {
+      async function Load() {
         try {
           const data = await APGo.Api('/api/home');
           document.getElementById('hello').textContent = `Welcome, ${data.firstName}`;
+          // Next booking card, or a note when there is none.
           const b = data.nextBooking;
           document.getElementById('booking').innerHTML = b
             ? `<p><strong>${e(b.routeName)}</strong><br>${e(APGo.FormatDate(b.date))} at ${e(b.time)} · Seat ${b.seat}</p>
                <p class="muted">Booking reference ${e(b.ref)}</p>`
             : '<p>You have no upcoming bookings.</p>';
+          // One row per departure, with a link to its seat map.
           document.getElementById('rows').innerHTML = data.departures.length
             ? data.departures.map((t) => `
                 <tr>
@@ -68,7 +77,8 @@
           APGo.ShowMessage(msg, err.message);
         }
       }
-      APGo.Every(5, load);
+      // Load now and every 5 seconds, so the seats remaining stay live.
+      APGo.Every(5, Load);
     })();
   </script>
 </body>

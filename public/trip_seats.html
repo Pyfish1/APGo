@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: trip_seats.js – Package 2 Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe) -->
+<!--
+  Programmer    : Mr. Lam Ming Joe, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : trip_seats.html
+  Description   : Screen of trip_seats.js: the live seat map for one trip. Students pick a free
+                  seat and go on to book it. Refreshes every 5 seconds.
+  First Written : 29/11/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -41,14 +48,17 @@
       const seatsEl = document.getElementById('seats');
       const book = document.getElementById('book');
       const tripId = new URLSearchParams(location.search).get('trip') || '';
+      // The seat the student has clicked, and the latest data from the server.
       let selected = null;
       let latest = null;
 
       // Booking page belongs to Package 3; only offer it once it exists.
       const bookingReady = (await fetch('/book_seat', { method: 'HEAD' })).ok;
 
-      function draw() {
+      // Draws the seat map: your seat, taken seats, the selected seat and free seats.
+      function Draw() {
         const { trip, taken, mySeat } = latest;
+        // Only a student with no seat on this trip can book, and only if the trip is bookable.
         const canBook = user.type === 'S' && trip.bookable && !mySeat;
         if (selected && taken.includes(selected)) selected = null; // someone else just took it
         let html = '';
@@ -73,15 +83,17 @@
         document.getElementById('book-note').hidden = !(canBook && selected && !bookingReady);
       }
 
+      // Clicking a free seat selects it; clicking it again clears the choice.
       seatsEl.addEventListener('click', (ev) => {
         const btn = ev.target.closest('.seat');
         if (!btn || btn.disabled) return;
         const n = Number(btn.dataset.seat);
         selected = selected === n ? null : n;
-        draw();
+        Draw();
       });
 
-      async function load() {
+      // Gets the trip and its taken seats from the server, then redraws the map.
+      async function Load() {
         try {
           latest = await APGo.Api('/api/trip_seats/' + encodeURIComponent(tripId));
           const t = latest.trip;
@@ -90,13 +102,13 @@
           document.getElementById('live').textContent = 'Live · updated ' + new Date(latest.updatedAt).toLocaleTimeString();
           document.getElementById('content').hidden = false;
           APGo.ShowMessage(msg, '');
-          draw();
+          Draw();
         } catch (err) {
           APGo.ShowMessage(msg, err.message);
         }
       }
 
-      APGo.Every(5, load);
+      APGo.Every(5, Load);
     })();
   </script>
 </body>

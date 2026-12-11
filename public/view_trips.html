@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: view_trips.js – Package 2 Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe) -->
+<!--
+  Programmer    : Mr. Lam Ming Joe, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : view_trips.html
+  Description   : Screen of view_trips.js: the trip search form and the live list of trips with
+                  the seats remaining. The list refreshes every 5 seconds.
+  First Written : 29/11/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -60,9 +67,11 @@
         const live = document.getElementById("live");
         const table = document.getElementById("table");
         const rows = document.getElementById("rows");
+        // The 5-second refresh, restarted on every new search.
         let timer = null;
 
         const params = new URLSearchParams(location.search);
+        // Past dates cannot be chosen.
         form.date.min = APGo.TodayIso();
         form.date.value = params.get("date") || APGo.TodayIso();
 
@@ -79,7 +88,8 @@
           APGo.ShowMessage(msg, err.message);
         }
 
-        function badge(trip) {
+        // Badge for the availability column: cancelled, departed, full, few seats or available.
+        function Badge(trip) {
           if (trip.status === "Cancelled")
             return '<span class="badge bad">Cancelled</span>';
           if (trip.status === "Departed")
@@ -91,7 +101,7 @@
           return '<span class="badge ok">Available</span>';
         }
 
-        async function load() {
+        async function Load() {
           const q = new URLSearchParams({
             date: form.date.value,
             route: form.route.value,
@@ -113,7 +123,7 @@
               <td>${e(t.routeName)}</td>
               <td>${e(t.busPlate)}</td>
               <td class="num">${t.status === "Cancelled" ? "–" : `${t.seatsRemaining} / ${t.capacity}`}</td>
-              <td>${badge(t)}</td>
+              <td>${Badge(t)}</td>
               <td>${t.status === "Cancelled" ? "" : `<a class="btn small secondary" href="/trip_seats?trip=${e(t.id)}">View seats</a>`}</td>
             </tr>`,
               )
@@ -131,6 +141,7 @@
 
         form.addEventListener("submit", (ev) => {
           ev.preventDefault();
+          // Keep the search in the address bar, so Refresh and Back keep it.
           history.replaceState(
             null,
             "",
@@ -140,11 +151,12 @@
                 date: form.date.value,
               }),
           );
+          // Stop the old refresh before starting one for the new search.
           clearInterval(timer);
-          timer = APGo.Every(5, load);
+          timer = APGo.Every(5, Load);
         });
 
-        timer = APGo.Every(5, load);
+        timer = APGo.Every(5, Load);
       })();
     </script>
   </body>

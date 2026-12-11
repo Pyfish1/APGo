@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- Program: route_timetable.js – Package 2 Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe) -->
+<!--
+  Programmer    : Mr. Lam Ming Joe, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : route_timetable.html
+  Description   : Screen of route_timetable.js: every route and its departures for 7 days from the
+                  chosen date. Cancelled departures are crossed out.
+  First Written : 29/11/2026
+  Last Modified : 07/12/2026
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -31,14 +38,17 @@
       const e = APGo.EscapeHtml;
       const form = document.getElementById('form');
       const msg = document.getElementById('msg');
+      // Start from today.
       form.from.value = APGo.TodayIso();
 
-      async function load() {
+      // Gets the week's timetable and draws one card per route.
+      async function Load() {
         try {
           const data = await APGo.Api('/api/route_timetable?from=' + encodeURIComponent(form.from.value));
           APGo.ShowMessage(msg, '');
           document.getElementById('range').textContent = `Departures from ${APGo.FormatDate(data.from)} to ${APGo.FormatDate(data.to)}.`;
           document.getElementById('routes').innerHTML = data.routes.map((r) => {
+            // Group each route's trips by date: one table row per day.
             const byDate = {};
             r.trips.forEach((t) => (byDate[t.date] = byDate[t.date] || []).push(t));
             const days = Object.keys(byDate);
@@ -60,8 +70,9 @@
         }
       }
 
-      form.addEventListener('submit', (ev) => { ev.preventDefault(); load(); });
-      load();
+      // Show the week from the date the user picked.
+      form.addEventListener('submit', (ev) => { ev.preventDefault(); Load(); });
+      Load();
     })();
   </script>
 </body>

@@ -1,6 +1,11 @@
-// Program: view_trips.js – Process 4.0 View Trips & Seat Availability
-// Package 2 – Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe)
-//
+/*
+ * Programmer    : Mr. Lam Ming Joe, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : view_trips.js
+ * Description   : Trip search: lists the trips on a chosen date (and route) with the seats remaining
+ *                 on each, for the live trip list. ToTrip here is shared with other programs.
+ * First Written : 29/11/2026
+ * Last Modified : 07/12/2026
+ */
 // GET /api/view_trips/routes                     routes for the search box
 // GET /api/view_trips?route=R0001&date=2026-12-01 trips with seats remaining (route optional)
 
@@ -23,6 +28,7 @@ const tripsAllRoutes = db.prepare(
   `SELECT * FROM AP_TRIP_SEATS_V WHERE trp_date = ? ORDER BY trp_dep_time, rte_name`
 );
 
+// The routes for the search box drop-down.
 router.get('/routes', (req, res) => {
   res.json({
     routes: listRoutes.all().map((r) => ({
@@ -41,9 +47,11 @@ router.get('/', (req, res) => {
   if (!IsValidDate(date)) {
     return res.status(400).json({ message: 'Please choose a valid travel date' });
   }
+  // Past dates cannot be searched.
   if (date < Today()) {
     return res.status(400).json({ message: 'Please choose today or a later date' });
   }
+  // Route ids look like R0001.
   if (route && !/^R[0-9]{4}$/.test(route)) {
     return res.status(400).json({ message: 'Please choose a valid route' });
   }
@@ -55,7 +63,9 @@ router.get('/', (req, res) => {
   res.json({ trips: rows.map(ToTrip), updatedAt: new Date().toISOString() });
 });
 
+// Turns an AP_TRIP_SEATS_V row into the trip the pages use (shared with other programs).
 function ToTrip(r) {
+  // A trip counts as departed once its time has passed today, even before staff mark it.
   const departed = r.trp_status === 'D' || (r.trp_date === Today() && r.trp_dep_time <= NowTime());
   return {
     id: r.trp_id,
@@ -68,6 +78,7 @@ function ToTrip(r) {
     capacity: r.bus_capacity,
     seatsBooked: r.seats_booked,
     seatsRemaining: r.seats_remaining,
+    // Can be booked only if scheduled, not departed and not full.
     bookable: r.trp_status === 'S' && !departed && r.seats_remaining > 0,
   };
 }

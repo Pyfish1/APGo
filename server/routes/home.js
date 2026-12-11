@@ -1,6 +1,11 @@
-// Program: home.js – student home page
-// Package 2 – Routes, Schedules and Live Seat Availability (owner: Lam Ming Joe)
-//
+/*
+ * Programmer    : Mr. Lam Ming Joe, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+ * Program Name  : home.js
+ * Description   : Student home page data: today's next departures with the seats remaining, and the
+ *                 student's next upcoming booking.
+ * First Written : 29/11/2026
+ * Last Modified : 07/12/2026
+ */
 // GET /api/home   today's next departures and the student's next booking
 
 const express = require('express');
@@ -9,8 +14,10 @@ const { RequireRole } = require('../auth');
 const { ToTrip } = require('./view_trips');
 
 const router = express.Router();
+// Only students have this home page; staff and administrators have their own.
 router.use(RequireRole('S'));
 
+// The next 6 scheduled trips today that have not left yet.
 const nextDepartures = db.prepare(
   `SELECT * FROM AP_TRIP_SEATS_V
     WHERE trp_date = ? AND trp_dep_time > ? AND trp_status = 'S'
@@ -28,6 +35,7 @@ const nextBooking = db.prepare(
 );
 
 router.get('/', (req, res) => {
+  // Today's date and the time now, so 'next' means after this moment.
   const d = Today();
   const t = NowTime();
   const booking = nextBooking.get(req.user.id, d, d, t);
