@@ -4,7 +4,7 @@
  * Description   : Starts the APGo web server. Loads every program in server/routes and every page in
  *                 public, and sends each signed-in user to the home page for their role.
  * First Written : 29/11/2026
- * Last Modified : 07/12/2026
+ * Last Modified : 21/12/2026
  */
 // Every program in server/routes/ is mounted automatically at /api/<program name>,
 // and every page in public/ is served at /<program name> (for example /sign_in).
@@ -34,8 +34,13 @@ app.use(AttachUser);
 // The signed-in user, used by every page to build the menu.
 app.get('/api/me', (req, res) => {
   if (!req.user) return res.json({ user: null });
-  res.json({ user: req.user, home: HomeFor(req.user.type) });
+  res.json({ user: req.user, home: HomeFor(req.user.type), pages: PageNames() });
 });
+
+// The pages that exist (sign_in, home, ...), so the menu only links to pages that have been pushed.
+function PageNames() {
+  return fs.readdirSync(PUBLIC_DIR).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5));
+}
 
 // Mount every program's API: server/routes/sign_in.js -> /api/sign_in
 // (The folder may not exist yet on a fresh copy before any package has pushed a program.)

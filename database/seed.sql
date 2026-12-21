@@ -4,7 +4,7 @@
 -- Description   : Test data: users of every type, buses, routes, trips for today and the next
 --                 two days, and bookings in every status.
 -- First Written : 20/11/2026
--- Last Modified : 07/12/2026
+-- Last Modified : 21/12/2026
 -- =====================================================================
 
 -- =====================================================================
@@ -61,7 +61,12 @@ INSERT INTO AP_TRIP_T (trp_id, trp_date, trp_dep_time, trp_status, rte_id, bus_i
  ('T0000007', date('now', 'localtime', '+1 day'),  '18:00', 'S', 'R0003', 'B0003'),
  ('T0000008', date('now', 'localtime', '+1 day'),  '19:00', 'C', 'R0001', 'B0002'),  -- cancelled trip
  ('T0000009', date('now', 'localtime', '+2 days'), '07:30', 'S', 'R0002', 'B0001'),
- ('T0000010', date('now', 'localtime', '+2 days'), '17:30', 'S', 'R0001', 'B0001');
+ ('T0000010', date('now', 'localtime', '+2 days'), '17:30', 'S', 'R0001', 'B0001'),
+ -- today, still to leave (two hours from now, or 23:59 late in the evening), so shuttle staff can check tickets
+ ('T0000011', date('now', 'localtime'),
+              CASE WHEN CAST(strftime('%H', 'now', 'localtime') AS INTEGER) < 22
+                   THEN printf('%02d:00', CAST(strftime('%H', 'now', 'localtime') AS INTEGER) + 2)
+                   ELSE '23:59' END,                   'S', 'R0001', 'B0002');
 
 -- ---------------------------------------------------------------------
 -- AP_BOOKING_T
@@ -83,6 +88,10 @@ INSERT INTO AP_BOOKING_T (bkg_id, bkg_ref, bkg_seat_no, bkg_datetime, bkg_status
  -- seat 3 was cancelled by one student and then booked by another (cancelled bookings free the seat)
  ('K000000006', 'BKG-000006', 3,  datetime('now', 'localtime', '-2 hours'), 'X', 'a17af9a6dc4b125a1c493428551aa1b1759019b832ebefa87d1765375ecbcb6c', 'N', NULL, 'U0006', 'T0000003'),
  ('K000000007', 'BKG-000007', 3,  datetime('now', 'localtime'),           'C', '60d98ba61587ea9c18906ba2c40c823552b4b92cf10d3e755d1df2ad64fb3181', 'N', NULL, 'U0007', 'T0000003'),
- ('K000000008', 'BKG-000008', 10, datetime('now', 'localtime'),           'C', '20567b2e5344e6dd09136d6c9610341010299b55ee21b03bc283b780016182d6', 'N', NULL, 'U0006', 'T0000006');
+ ('K000000008', 'BKG-000008', 10, datetime('now', 'localtime'),           'C', '20567b2e5344e6dd09136d6c9610341010299b55ee21b03bc283b780016182d6', 'N', NULL, 'U0006', 'T0000006'),
+ -- today's trip still to leave: two tickets to check at the bus door, and one cancelled booking
+ ('K000000009', 'BKG-000009', 9,  datetime('now', 'localtime', '-1 day'), 'X', 'd70ecc42ca2a1b116fd9f0f24038c96691b773fd89c4c230d5eff722751a30c5', 'N', NULL, 'U0007', 'T0000011'),
+ ('K000000010', 'BKG-000010', 4,  datetime('now', 'localtime', '-1 day'), 'C', '62205781fabefa220c617c93c6af48eabbf33ce075da96695147615402b61e17', 'N', NULL, 'U0007', 'T0000011'),
+ ('K000000011', 'BKG-000011', 7,  datetime('now', 'localtime', '-1 day'), 'C', '14e96c3f37f472203f76f585590542304f99632a887b45e936deeb9e0d94064b', 'N', NULL, 'U0005', 'T0000011');
 
 UPDATE AP_TRIP_T SET trp_status = 'D' WHERE trp_id IN ('T0000001', 'T0000002');

@@ -4,7 +4,7 @@
  * Description   : Shared page helpers loaded by every page: the menu, calls to the server,
  *                 messages, dates, status labels and timed refresh for live seats.
  * First Written : 29/11/2026
- * Last Modified : 07/12/2026
+ * Last Modified : 21/12/2026
  */
 // Every page loads this file, then calls:
 //   const user = await APGo.StartPage({ roles: ['S'] });   // roles: who may open the page; omit for public pages
@@ -12,26 +12,31 @@
 //   APGo.ShowMessage(document.getElementById('msg'), 'Saved', 'success');
 
 (function () {
-  // Menu links. Package owners: add your page here when it is ready.
+  // Menu links. A link only shows once its page exists (see PageNames in server.js).
   // roles: S = Student, T = Authorised shuttle staff, A = Administrator
   const NAV = [
     { href: '/home', label: 'Home', roles: ['S'] },
     { href: '/view_trips', label: 'Find a trip', roles: ['S'] },
-    { href: '/route_timetable', label: 'Timetable', roles: ['S', 'T', 'A'] },
+    { href: '/staff_trips', label: "Today's trips", roles: ['T'] },
+    { href: '/validate_boarding', label: 'Validate ticket', roles: ['T'] },
+    { href: '/route_timetable', label: 'Timetable', roles: ['S', 'T'] },
     { href: '/manage_bookings', label: 'My bookings', roles: ['S'] },
-    // Package 4: { href: '/staff_trips', label: 'My trips', roles: ['T'] },
-    // Package 6: { href: '/admin_dashboard', label: 'Dashboard', roles: ['A'] },
+    { href: '/admin_dashboard', label: 'Dashboard', roles: ['A'] },
     { href: '/manage_trips', label: 'Trips', roles: ['A'] },
     { href: '/manage_routes', label: 'Routes', roles: ['A'] },
     { href: '/manage_buses', label: 'Buses', roles: ['A'] },
+    { href: '/manage_users', label: 'Users', roles: ['A'] },
+    { href: '/view_reservations', label: 'Bookings', roles: ['A'] },
+    { href: '/reports', label: 'Reports', roles: ['A'] },
   ];
 
   // Colour for each status word used on the pages.
   const STATUS_KIND = {
     Upcoming: 'ok', Scheduled: 'ok', Active: 'ok', Valid: 'ok', Available: 'ok',
     Boarded: 'muted', Departed: 'muted', Used: 'muted',
-    'Not boarded': 'warn', Maintenance: 'warn',
-    Cancelled: 'bad', 'Trip cancelled': 'bad', Full: 'bad',
+    'Already used': 'muted', Inactive: 'muted',
+    'Not boarded': 'warn', Maintenance: 'warn', 'Wrong trip': 'warn',
+    Cancelled: 'bad', 'Trip cancelled': 'bad', Full: 'bad', Invalid: 'bad',
   };
 
   // <span class="badge ok">Upcoming</span>
@@ -65,7 +70,7 @@
 
   // Draws the header and checks access. Returns the signed-in user (or null on public pages).
   async function StartPage({ roles } = {}) {
-    const { user } = await Api('/api/me');
+    const { user, pages } = await Api('/api/me');
     if (roles && !user) {
       location.href = '/sign_in?next=' + encodeURIComponent(location.pathname + location.search);
       return new Promise(() => {}); // stop the page while redirecting
@@ -74,14 +79,18 @@
       location.href = '/';
       return new Promise(() => {});
     }
-    DrawHeader(user);
+    DrawHeader(user, pages);
     return user;
   }
 
-  function DrawHeader(user) {
+  function DrawHeader(user, pages) {
     const header = document.createElement('header');
     header.className = 'site-header';
-    const links = user ? NAV.filter((n) => n.roles.includes(user.type)) : [];
+    const links = user
+      ? NAV.filter((n) => n.roles.includes(user.type) && (!pages || pages.includes(n.href.slice(1))))
+      : [];
+    // A long menu (the administrator's) gets its own row on smaller screens (style.css).
+    if (links.length > 5) header.classList.add('many-links');
     header.innerHTML = `
       <div class="inner">
         <a class="brand" href="/">APGo<small>Campus Connect Shuttle</small></a>

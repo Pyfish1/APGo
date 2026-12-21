@@ -114,6 +114,26 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .table-wrap td { overflow-wrap: normal; }   /* wide data tables scroll sideways instead, so keep their IDs whole */
 }
 
+/* Summary cards with one large number (staff trips and the administrator dashboard). */
+.tile .big { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.tile .muted { font-size: .9rem; }
+.grid.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }   /* two cards a row on phones */
+
+/* How full a bus is: <span class="bar"><i style="width:45%"></i></span>. Add "hi" when it is 90% full or more. */
+.bar { display: inline-block; width: 120px; height: 10px; margin-right: 8px; vertical-align: middle; overflow: hidden; background: #e8edf6; border-radius: 4px; }
+.bar i { display: block; height: 100%; background: var(--brand); }
+.bar.hi i { background: var(--warn); }
+
+/* Printing (passenger list, bookings, reports): only the content, without the menu, forms and buttons. */
+@media print {
+  body { background: #fff; }
+  .site-header, form, .btn, .message, .no-print { display: none !important; }
+  main { max-width: none; padding: 0; }
+  .card { border: 0; padding: 0; }
+  .table-wrap { overflow: visible; }
+  th { background: #fff; }
+}
+
 /* Buttons inside table rows stay on one line; wide tables scroll sideways instead. */
 td .btn, td button { white-space: nowrap; }
 
@@ -128,6 +148,19 @@ td .btn, td button { white-space: nowrap; }
   .user-box { order: 2; margin-left: auto; gap: 12px; }
   .nav { order: 3; flex: 1 1 100%; gap: 4px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.18); }
   .nav a { flex: 1 1 auto; text-align: center; padding: 6px 10px; background: rgba(255,255,255,.08); }   /* links share the row evenly */
+}
+
+/* The administrator menu has seven links, so it moves to its own row earlier (from 900px instead of 800px). */
+@media (max-width: 900px) {
+  .site-header.many-links .inner { padding: 8px 12px; gap: 6px 12px; }
+  .site-header.many-links .user-box { order: 2; margin-left: auto; gap: 12px; }
+  .site-header.many-links .nav { order: 3; flex: 1 1 100%; gap: 4px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.18); }
+  .site-header.many-links .nav a { flex: 1 1 auto; text-align: center; padding: 6px 10px; background: rgba(255,255,255,.08); }
+}
+
+/* Phones: the administrator's seven links as an even grid, four a row. */
+@media (max-width: 600px) and (min-width: 360px) {
+  .site-header.many-links .nav { display: grid; grid-template-columns: repeat(4, 1fr); }
 }
 
 /* Narrow phones: slightly smaller menu and user links so they still fit on one row each. */
