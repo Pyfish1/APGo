@@ -1,0 +1,100 @@
+<!doctype html>
+<!--
+  Programmer    : Mr. Wong Jia Hern, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : staff_trips.html
+  Description   : Screen of staff_trips.js: today's departures with seats booked, students boarded
+                  and status, refreshed live, with links to check tickets and see the passengers.
+  First Written : 21/12/2026
+  Last Modified : 21/12/2026
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Today's trips – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>Today's trips</h1>
+    <p class="subtitle"><span id="today"></span> · Open a trip to check tickets or see its passenger list.</p>
+    <div id="msg" class="message"></div>
+
+    <div class="grid tiles">
+      <div class="card tile"><div class="muted">Trips today</div><div class="big" id="c-trips">–</div><div class="muted" id="c-trips-note">&nbsp;</div></div>
+      <div class="card tile"><div class="muted">Seats booked</div><div class="big" id="c-booked">–</div><div class="muted" id="c-booked-note">&nbsp;</div></div>
+      <div class="card tile"><div class="muted">Boarded so far</div><div class="big" id="c-boarded">–</div><div class="muted" id="c-boarded-note">&nbsp;</div></div>
+    </div>
+
+    <h2>Departures</h2>
+    <p class="live" id="live">Live</p>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Departure</th><th>Route</th><th>Bus</th><th class="num">Booked</th><th class="num">Boarded</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden></p>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.StartPage({ roles: ['T'] });
+      const msg = document.getElementById('msg');
+      const esc = APGo.EscapeHtml;
+
+      // Sets the text of the element with this id.
+      function SetText(id, text) {
+        document.getElementById(id).textContent = text;
+      }
+
+      // One row of the departures table.
+      function TripRow(t) {
+        const cancelled = t.status === 'Cancelled';
+        const actions = [];
+        if (t.canCheck) actions.push(`<a class="btn small" href="/validate_boarding?trip=${t.id}">Check tickets</a>`);
+        if (!cancelled) actions.push(`<a class="btn small secondary" href="/passenger_list?trip=${t.id}">Passengers</a>`);
+        return `<tr>
+          <td><strong>${esc(t.time)}</strong></td>
+          <td>${esc(t.routeName)}</td>
+          <td>${esc(t.busPlate)}</td>
+          <td class="num">${cancelled ? '–' : `${t.booked} / ${t.capacity}`}</td>
+          <td class="num">${cancelled ? '–' : t.boarded}</td>
+          <td>${APGo.StatusBadge(t.status)}</td>
+          <td>${actions.join(' ')}</td>
+        </tr>`;
+      }
+
+      // Draws the summary cards and the table.
+      async function Load() {
+        try {
+          const data = await APGo.Api('/api/staff_trips');
+          const s = data.summary;
+          SetText('today', APGo.FormatDate(data.date));
+          SetText('c-trips', s.trips);
+          SetText('c-trips-note', s.cancelled ? `${s.cancelled} cancelled` : 'None cancelled');
+          SetText('c-booked', s.seatsBooked);
+          SetText('c-booked-note', `of ${s.seatsOffered} seats`);
+          SetText('c-boarded', s.boarded);
+          SetText('c-boarded-note', `${s.notBoarded} did not board`);
+          document.getElementById('rows').innerHTML = data.trips.map(TripRow).join('');
+          const empty = document.getElementById('empty');
+          empty.textContent = data.message;
+          empty.hidden = !data.message;
+          SetText('live', `Live · updated ${new Date().toLocaleTimeString()}`);
+          APGo.ShowMessage(msg, '');
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+      }
+
+      APGo.Every(5, Load);
+    })();
+  </script>
+</body>
+</html>

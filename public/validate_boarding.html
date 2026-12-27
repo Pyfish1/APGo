@@ -1,0 +1,230 @@
+<!doctype html>
+<!--
+  Programmer    : Mr. Wong Jia Hern, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : validate_boarding.html
+  Description   : Screen of validate_boarding.js: scan the student's QR code with the camera or type the
+                  booking reference, see whether the ticket is valid, and mark the passenger as boarded.
+  First Written : 21/12/2026
+  Last Modified : 21/12/2026
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Validate ticket – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .camera { position: relative; background: #1c2433; border-radius: 8px; height: 230px; overflow: hidden;
+              display: flex; align-items: center; justify-content: center; color: #cfd6e4; font-size: .9rem; text-align: center; }
+    .camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .camera .frame { position: absolute; width: 140px; height: 140px; top: 50%; left: 50%; transform: translate(-50%, -60%);
+                     border: 3px solid rgba(255,255,255,.85); border-radius: 10px; }
+    .camera .tip { position: absolute; bottom: 12px; left: 12px; right: 12px; }
+    .camera .btn { position: relative; }
+    .result-head { border-radius: 6px; padding: 12px 14px; font-weight: 700; font-size: 1.15rem; margin-bottom: 12px; }
+    .result-head.ok { background: var(--ok-soft); color: var(--ok); }
+    .result-head.warn { background: var(--warn-soft); color: var(--warn); }
+    .result-head.bad { background: var(--bad-soft); color: var(--bad); }
+    .result-head.muted { background: #eceff5; color: var(--muted); }
+    .kv th { width: 38%; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+    .states { font-size: .85rem; margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Validate ticket</h1>
+    <p class="subtitle" id="subtitle">Choose the trip you are checking tickets for.</p>
+    <div id="msg" class="message"></div>
+
+    <!-- No trip chosen yet: pick one of today's trips -->
+    <div class="card" id="pick" hidden>
+      <form class="row" id="pick-form" novalidate>
+        <div class="field">
+          <label for="trip">Trip</label>
+          <select id="trip"><option value="">Choose a trip</option></select>
+        </div>
+        <div><button class="btn" type="submit">Start checking</button></div>
+      </form>
+    </div>
+
+    <div class="grid" id="checker" style="grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))" hidden>
+      <div class="card">
+        <h2 style="margin-top:0">Scan the QR code</h2>
+        <div class="camera" id="camera">
+          <video id="video" playsinline muted hidden></video>
+          <div class="frame" id="frame" hidden></div>
+          <button class="btn" type="button" id="start-camera">Start camera</button>
+          <span class="tip" id="camera-tip">Point the camera at the student's digital ticket</span>
+        </div>
+        <form class="row" id="check-form" style="margin-top:14px" novalidate>
+          <div class="field">
+            <label for="code">Or enter the booking reference</label>
+            <input id="code" placeholder="e.g. BKG-000010" autocomplete="off">
+          </div>
+          <div><button class="btn" type="submit">Check</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">Result</h2>
+        <div id="result"><p class="muted" style="margin:0">Scan a ticket or enter a booking reference.</p></div>
+        <div class="states muted">
+          <div><span class="badge ok">Valid</span> the student can board: select Mark as boarded</div>
+          <div><span class="badge muted">Already used</span> shows when the ticket was scanned</div>
+          <div><span class="badge warn">Wrong trip</span> the ticket is for another trip</div>
+          <div><span class="badge bad">Invalid</span> the code is unknown or the booking was cancelled</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.StartPage({ roles: ['T'] });
+      const msg = document.getElementById('msg');
+      const esc = APGo.EscapeHtml;
+      const tripId = new URLSearchParams(location.search).get('trip') || '';
+      const RESULT_KIND = { Valid: 'ok', 'Already used': 'muted', 'Wrong trip': 'warn', Invalid: 'bad' };
+      let trip = null;
+
+      // No trip in the address: list today's trips to choose from.
+      async function ShowTripPicker() {
+        document.getElementById('pick').hidden = false;
+        try {
+          const data = await APGo.Api('/api/validate_boarding/trips');
+          const select = document.getElementById('trip');
+          for (const t of data.trips) {
+            select.add(new Option(`${t.time} ${t.routeName} · Bus ${t.busPlate}`, t.id));
+          }
+          if (data.message) APGo.ShowMessage(msg, data.message, 'info');
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+        document.getElementById('pick-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('trip').value;
+          if (!id) return APGo.ShowMessage(msg, 'Please choose a trip');
+          location.href = `/validate_boarding?trip=${encodeURIComponent(id)}`;
+        });
+      }
+
+      // Shows the result of a check, with Mark as boarded for a valid ticket.
+      function ShowResult(data) {
+        const k = data.ticket;
+        let html = `<div class="result-head ${RESULT_KIND[data.result]}">${data.result === 'Valid' ? '✓ ' : ''}${esc(data.message)}</div>`;
+        if (k) {
+          const tripLine = `${k.trip.time} ${k.trip.routeName}` +
+            (k.trip.date !== trip.date ? ` · ${APGo.FormatDate(k.trip.date)}` : '');
+          html += `<table class="kv">
+            <tr><th>Passenger</th><td><strong>${esc(k.passenger)}</strong></td></tr>
+            <tr><th>TP number</th><td>${esc(k.tpNumber)}</td></tr>
+            <tr><th>Reference</th><td>${esc(k.ref)}</td></tr>
+            <tr><th>Seat</th><td><strong style="font-size:1.3rem">${k.seat}</strong></td></tr>
+            <tr><th>Trip</th><td>${esc(tripLine)}</td></tr>
+          </table>`;
+        }
+        html += `<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+          ${data.result === 'Valid' ? `<button class="btn" type="button" id="board" data-ref="${esc(k.ref)}">Mark as boarded</button>` : ''}
+          <button class="btn secondary" type="button" id="next">Scan next</button></div>`;
+        document.getElementById('result').innerHTML = html;
+      }
+
+      // Sends a scanned QR code or typed reference to the server.
+      async function Check(code) {
+        APGo.ShowMessage(msg, '');
+        try {
+          ShowResult(await APGo.Api(`/api/validate_boarding/${encodeURIComponent(trip.id)}/check`,
+            { method: 'POST', body: { code } }));
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+      }
+
+      // Clears the last result, ready for the next student.
+      function Reset() {
+        document.getElementById('code').value = '';
+        document.getElementById('result').innerHTML =
+          '<p class="muted" style="margin:0">Scan a ticket or enter a booking reference.</p>';
+        APGo.ShowMessage(msg, '');
+        document.getElementById('code').focus();
+        scanning = true;
+      }
+
+      // Camera scanning uses the browser's own QR code reader (Chrome on Android, Safari on iPhone).
+      let scanning = true;
+      async function StartCamera() {
+        const tip = document.getElementById('camera-tip');
+        if (!('BarcodeDetector' in window) || !navigator.mediaDevices) {
+          tip.textContent = 'This browser cannot scan QR codes. Type the booking reference below instead.';
+          return;
+        }
+        try {
+          const detector = new BarcodeDetector({ formats: ['qr_code'] });
+          const video = document.getElementById('video');
+          video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          await video.play();
+          video.hidden = false;
+          document.getElementById('frame').hidden = false;
+          document.getElementById('start-camera').hidden = true;
+          let last = '';
+          setInterval(async () => {
+            if (!scanning || video.readyState < 2) return;
+            const codes = await detector.detect(video).catch(() => []);
+            const value = codes.length ? codes[0].rawValue : '';
+            // Check each code once, then wait for Scan next.
+            if (value && value !== last) {
+              last = value;
+              scanning = false;
+              await Check(value);
+              setTimeout(() => { last = ''; }, 3000);
+            }
+          }, 400);
+        } catch (err) {
+          tip.textContent = 'The camera could not be started. Type the booking reference below instead.';
+        }
+      }
+
+      if (!tripId) return ShowTripPicker();
+
+      try {
+        const data = await APGo.Api(`/api/validate_boarding/${encodeURIComponent(tripId)}`);
+        trip = data.trip;
+        document.getElementById('subtitle').innerHTML =
+          `Checking tickets for <strong>${esc(trip.time)} ${esc(trip.routeName)}</strong> · Bus ${esc(trip.busPlate)} · ` +
+          `${esc(APGo.FormatDate(trip.date))} · <a href="/passenger_list?trip=${encodeURIComponent(trip.id)}">Passenger list</a>`;
+        if (data.message) {
+          APGo.ShowMessage(msg, data.message);
+          return;
+        }
+        document.getElementById('checker').hidden = false;
+      } catch (err) {
+        APGo.ShowMessage(msg, err.message);
+        return;
+      }
+
+      document.getElementById('start-camera').addEventListener('click', StartCamera);
+      document.getElementById('check-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        Check(document.getElementById('code').value.trim());
+      });
+      document.getElementById('result').addEventListener('click', async (e) => {
+        if (e.target.id === 'next') return Reset();
+        if (e.target.id !== 'board') return;
+        e.target.disabled = true;
+        try {
+          const done = await APGo.Api(`/api/validate_boarding/${encodeURIComponent(trip.id)}/board`,
+            { method: 'POST', body: { ref: e.target.dataset.ref } });
+          const head = document.querySelector('.result-head');
+          head.className = 'result-head ok';
+          head.textContent = `✓ ${e.target.dataset.ref}: ${done.message}`;
+          e.target.remove();
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+          e.target.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

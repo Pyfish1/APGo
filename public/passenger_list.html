@@ -1,0 +1,150 @@
+<!doctype html>
+<!--
+  Programmer    : Mr. Wong Jia Hern, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : passenger_list.html
+  Description   : Screen of passenger_list.js: every passenger booked on one trip by seat number,
+                  with filter, search, Mark boarded for a ticket that cannot be scanned, and print.
+  First Written : 21/12/2026
+  Last Modified : 21/12/2026
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Passenger list – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <p class="no-print" style="margin:0 0 10px"><a href="/staff_trips">← Today's trips</a></p>
+    <h1 id="title">Passenger list</h1>
+    <p class="subtitle" id="subtitle"></p>
+    <div id="msg" class="message"></div>
+
+    <div id="content" hidden>
+      <div class="card" style="margin-bottom:16px">
+        <form class="row" id="filter" novalidate>
+          <div class="field">
+            <label for="show">Show</label>
+            <select id="show">
+              <option value="all">All passengers</option>
+              <option value="boarded">Boarded</option>
+              <option value="waiting">Not boarded</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="q">Search name, TP number or reference</label>
+            <input id="q" placeholder="e.g. TP100003" autocomplete="off">
+          </div>
+          <div>
+            <a class="btn" id="check" href="#" hidden>Check tickets</a>
+            <button class="btn secondary" type="button" id="print">Print list</button>
+          </div>
+        </form>
+      </div>
+
+      <p class="live no-print" id="live">Live</p>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th class="num">Seat</th><th>Reference</th><th>Student</th><th>TP number</th><th>Status</th><th class="no-print"></th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="empty" hidden></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.StartPage({ roles: ['T'] });
+      const msg = document.getElementById('msg');
+      const esc = APGo.EscapeHtml;
+      const tripId = new URLSearchParams(location.search).get('trip') || '';
+      let data = null;
+
+      // The passengers that match the Show choice and the search box.
+      function Shown() {
+        const show = document.getElementById('show').value;
+        const q = document.getElementById('q').value.trim().toLowerCase();
+        return data.passengers.filter((p) =>
+          (show === 'all' || (show === 'boarded') === p.boarded) &&
+          (!q || [p.name, p.tpNumber, p.ref].some((v) => String(v || '').toLowerCase().includes(q))));
+      }
+
+      // One row of the passenger list.
+      function PassengerRow(p) {
+        const status = p.boarded
+          ? `<span class="badge muted">Boarded ${esc(p.boardedAt.slice(11, 16))}</span>`
+          : APGo.StatusBadge('Not boarded');
+        const action = !p.boarded && !data.note
+          ? `<button class="btn small secondary" type="button" data-ref="${esc(p.ref)}">Mark boarded</button>` : '';
+        return `<tr>
+          <td class="num"><strong>${p.seat}</strong></td>
+          <td>${esc(p.ref)}</td>
+          <td>${esc(p.name)}</td>
+          <td>${esc(p.tpNumber)}</td>
+          <td>${status}</td>
+          <td class="no-print">${action}</td>
+        </tr>`;
+      }
+
+      // Draws the heading and the list from the last data loaded.
+      function Draw() {
+        const t = data.trip;
+        const c = data.counts;
+        document.getElementById('title').textContent = `${t.routeName} · ${t.time}`;
+        document.getElementById('subtitle').innerHTML =
+          `${esc(APGo.FormatDate(t.date))} · Bus ${esc(t.busPlate)} · <strong>${c.booked}</strong> booked · ` +
+          `<strong>${c.boarded}</strong> boarded · ${c.toBoard} still to board`;
+        const check = document.getElementById('check');
+        check.hidden = !t.canCheck;
+        check.href = `/validate_boarding?trip=${t.id}`;
+        const list = Shown();
+        document.getElementById('rows').innerHTML = list.map(PassengerRow).join('');
+        const empty = document.getElementById('empty');
+        empty.textContent = data.message || (list.length ? '' : 'No passengers match the search');
+        empty.hidden = !empty.textContent;
+        document.getElementById('content').hidden = false;
+      }
+
+      async function Load() {
+        try {
+          data = await APGo.Api(`/api/passenger_list/${encodeURIComponent(tripId)}`);
+          Draw();
+          document.getElementById('live').textContent = `Live · updated ${new Date().toLocaleTimeString()}`;
+        } catch (err) {
+          APGo.ShowMessage(msg, err.status === 404 ? 'This trip does not exist' : err.message);
+          if (err.status === 404) clearInterval(timer);
+        }
+      }
+
+      document.getElementById('show').addEventListener('change', () => data && Draw());
+      document.getElementById('q').addEventListener('input', () => data && Draw());
+      document.getElementById('filter').addEventListener('submit', (e) => e.preventDefault());
+      document.getElementById('print').addEventListener('click', () => window.print());
+
+      // Mark boarded by hand, for a student whose QR code cannot be scanned.
+      document.getElementById('rows').addEventListener('click', async (e) => {
+        const button = e.target.closest('button[data-ref]');
+        if (!button) return;
+        button.disabled = true;
+        try {
+          const done = await APGo.Api(`/api/passenger_list/${encodeURIComponent(tripId)}/board`,
+            { method: 'POST', body: { ref: button.dataset.ref } });
+          APGo.ShowMessage(msg, `${button.dataset.ref}: ${done.message}`, 'success');
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+        Load();
+      });
+
+      const timer = APGo.Every(5, Load);
+    })();
+  </script>
+</body>
+</html>
