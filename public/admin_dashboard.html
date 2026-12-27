@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  Programmer    : Mr. Ivan Ho Jing Ming, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : admin_dashboard.html
+  Description   : Screen of admin_dashboard.js: four summary cards, today's trips with how full each
+                  bus is, the Needs attention list and quick links. Refreshed live.
+  First Written : 21/12/2026
+  Last Modified : 21/12/2026
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>.attn { padding-left: 18px; margin: 0; } .attn li { margin-bottom: 6px; }</style>
+</head>
+<body>
+  <main>
+    <h1>Dashboard</h1>
+    <p class="subtitle"><span id="today"></span> · Today's shuttle service at a glance.</p>
+    <div id="msg" class="message"></div>
+
+    <div class="grid tiles">
+      <div class="card tile"><div class="muted">Trips today</div><div class="big" id="c-trips">–</div><div class="muted" id="c-trips-note">&nbsp;</div></div>
+      <div class="card tile"><div class="muted">Seats booked today</div><div class="big" id="c-booked">–</div><div class="muted" id="c-booked-note">&nbsp;</div></div>
+      <div class="card tile"><div class="muted">Boarded</div><div class="big" id="c-boarded">–</div><div class="muted" id="c-boarded-note">&nbsp;</div></div>
+      <div class="card tile"><div class="muted">Bookings this week</div><div class="big" id="c-week">–</div><div class="muted" id="c-week-note">&nbsp;</div></div>
+    </div>
+
+    <h2>Today's trips</h2>
+    <p class="live" id="live">Live</p>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Departure</th><th>Route</th><th>Bus</th><th>Seats booked</th><th>Status</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden></p>
+    </div>
+
+    <div class="grid" style="margin-top:16px">
+      <div class="card">
+        <h2 style="margin-top:0">Needs attention</h2>
+        <ul class="attn" id="attention"></ul>
+        <p class="muted" id="all-clear" style="margin:0" hidden>Nothing needs attention right now.</p>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">Quick links</h2>
+        <a class="btn" href="/manage_trips">Add a trip</a>
+        <a class="btn secondary" href="/view_reservations">All bookings</a>
+        <a class="btn secondary" href="/reports">Reports</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.StartPage({ roles: ['A'] });
+      const msg = document.getElementById('msg');
+      const esc = APGo.EscapeHtml;
+
+      // Sets the text of the element with this id.
+      function SetText(id, text) {
+        document.getElementById(id).textContent = text;
+      }
+
+      // One row of today's trips, with a bar that turns orange at 90% full.
+      function TripRow(t) {
+        const pct = Math.round(t.full * 100);
+        const seats = t.status === 'Cancelled'
+          ? '<span class="muted">–</span>'
+          : `<span class="bar${t.full >= 0.9 ? ' hi' : ''}"><i style="width:${Math.min(pct, 100)}%"></i></span>${t.booked} / ${t.capacity}`;
+        return `<tr>
+          <td><strong>${esc(t.time)}</strong></td>
+          <td>${esc(t.routeName)}</td>
+          <td>${esc(t.busPlate)}</td>
+          <td style="white-space:nowrap">${seats}</td>
+          <td>${APGo.StatusBadge(t.status)}</td>
+        </tr>`;
+      }
+
+      async function Load() {
+        try {
+          const data = await APGo.Api('/api/admin_dashboard');
+          const c = data.cards;
+          SetText('today', APGo.FormatDate(data.date));
+          SetText('c-trips', c.trips);
+          SetText('c-trips-note', `${c.departed} departed · ${c.cancelled} cancelled`);
+          SetText('c-booked', c.seatsBooked.toLocaleString());
+          SetText('c-booked-note', `${c.seatsPercent}% of ${c.seatsOffered.toLocaleString()} seats`);
+          SetText('c-boarded', c.boarded.toLocaleString());
+          SetText('c-boarded-note', `${c.boardedPercent}% of departed bookings`);
+          SetText('c-week', c.weekBooked.toLocaleString());
+          SetText('c-week-note', `${c.weekCancelled} cancelled · Mon to Sun`);
+          document.getElementById('rows').innerHTML = data.trips.map(TripRow).join('');
+          const empty = document.getElementById('empty');
+          empty.textContent = data.message;
+          empty.hidden = !data.message;
+          document.getElementById('attention').innerHTML = data.attention
+            .map((a) => `<li>${esc(a.before)}<strong>${esc(a.strong)}</strong>${esc(a.after)}</li>`).join('');
+          document.getElementById('all-clear').hidden = data.attention.length > 0;
+          SetText('live', `Live · updated ${new Date().toLocaleTimeString()}`);
+          APGo.ShowMessage(msg, '');
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+      }
+
+      APGo.Every(5, Load);
+    })();
+  </script>
+</body>
+</html>

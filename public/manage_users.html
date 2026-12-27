@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+  Programmer    : Mr. Ivan Ho Jing Ming, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : manage_users.html
+  Description   : Screen of manage_users.js: a form to add a shuttle staff or administrator account,
+                  and the list of all users with filters and Activate / Deactivate buttons.
+  First Written : 21/12/2026
+  Last Modified : 21/12/2026
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User accounts – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main>
+    <h1>User accounts</h1>
+    <p class="subtitle">Add shuttle staff and administrators, or deactivate an account so it can no longer sign in. Students sign up themselves.</p>
+    <div id="msg" class="message"></div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Add a staff or administrator account</h2>
+      <form id="form" novalidate>
+        <div class="row">
+          <div class="field"><label for="f-first">First name</label><input id="f-first" maxlength="50" placeholder="Kumar"></div>
+          <div class="field"><label for="f-last">Last name</label><input id="f-last" maxlength="50" placeholder="Selvam"></div>
+          <div class="field"><label for="f-email">Email id</label><input id="f-email" type="email" maxlength="40" placeholder="name@apu.edu.my"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div class="field"><label for="f-contact">Contact number</label><input id="f-contact" maxlength="20" placeholder="012-345 6789"></div>
+          <div class="field">
+            <label for="f-type">Account type</label>
+            <select id="f-type">
+              <option value="">Choose a type</option>
+              <option value="T">Authorised shuttle staff</option>
+              <option value="A">Administrator</option>
+            </select>
+          </div>
+          <div class="field"><label for="f-password">Temporary password</label><input id="f-password" type="password" maxlength="15" autocomplete="new-password"></div>
+          <div><button class="btn" type="submit" id="add">Add account</button></div>
+        </div>
+      </form>
+      <p class="hint">Give the new user this password. They can change it in My profile after signing in. Password: 8 to 15 characters with upper case, lower case, a digit and a symbol.</p>
+    </div>
+
+    <h2>All users</h2>
+    <div class="card">
+      <form class="row" id="filter" style="margin-bottom:12px" novalidate>
+        <div class="field">
+          <label for="type">Type</label>
+          <select id="type">
+            <option value="">All types</option>
+            <option value="S">Student</option>
+            <option value="T">Shuttle staff</option>
+            <option value="A">Administrator</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status"><option value="">All</option><option value="A">Active</option><option value="I">Inactive</option></select>
+        </div>
+        <div class="field"><label for="q">Search</label><input id="q" placeholder="Name, email id or TP number" autocomplete="off"></div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>User</th><th>Name</th><th>Email id</th><th>Type</th><th>Status</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden></p>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.StartPage({ roles: ['A'] });
+      const msg = document.getElementById('msg');
+      const esc = APGo.EscapeHtml;
+      const TYPE_SHORT = { S: 'Student', T: 'Shuttle staff', A: 'Administrator' };
+      const value = (id) => document.getElementById(id).value;
+
+      // One row of the user list.
+      function UserRow(u) {
+        let action = '<span class="muted">You</span>';
+        if (!u.isMe) {
+          action = u.status === 'Active'
+            ? `<button class="btn small secondary" type="button" data-id="${u.id}" data-status="I">Deactivate</button>`
+            : `<button class="btn small" type="button" data-id="${u.id}" data-status="A">Activate</button>`;
+        }
+        return `<tr>
+          <td>${esc(u.id)}</td>
+          <td>${esc(u.name)}</td>
+          <td>${esc(u.email)}</td>
+          <td>${esc(TYPE_SHORT[u.type])}</td>
+          <td>${APGo.StatusBadge(u.status)}</td>
+          <td>${action}</td>
+        </tr>`;
+      }
+
+      async function LoadUsers() {
+        const query = new URLSearchParams({ type: value('type'), status: value('status'), q: value('q').trim() });
+        try {
+          const data = await APGo.Api(`/api/manage_users?${query}`);
+          document.getElementById('rows').innerHTML = data.users.map(UserRow).join('');
+          const empty = document.getElementById('empty');
+          empty.textContent = data.message;
+          empty.hidden = !data.message;
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+      }
+
+      document.getElementById('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const button = document.getElementById('add');
+        button.disabled = true;
+        try {
+          const done = await APGo.Api('/api/manage_users', {
+            method: 'POST',
+            body: {
+              firstName: value('f-first').trim(), lastName: value('f-last').trim(), email: value('f-email').trim(),
+              contact: value('f-contact').trim(), type: value('f-type'), password: value('f-password'),
+            },
+          });
+          APGo.ShowMessage(msg, done.message, 'success');
+          e.target.reset();
+          LoadUsers();
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+        button.disabled = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.getElementById('rows').addEventListener('click', async (e) => {
+        const button = e.target.closest('button[data-id]');
+        if (!button) return;
+        if (button.dataset.status === 'I' && !confirm(`Deactivate ${button.dataset.id}? They will not be able to sign in.`)) return;
+        button.disabled = true;
+        try {
+          const done = await APGo.Api(`/api/manage_users/${button.dataset.id}/status`,
+            { method: 'POST', body: { status: button.dataset.status } });
+          APGo.ShowMessage(msg, done.message, 'success');
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+        LoadUsers();
+      });
+
+      for (const id of ['type', 'status']) document.getElementById(id).addEventListener('change', LoadUsers);
+      document.getElementById('q').addEventListener('input', LoadUsers);
+      document.getElementById('filter').addEventListener('submit', (e) => e.preventDefault());
+      LoadUsers();
+    })();
+  </script>
+</body>
+</html>

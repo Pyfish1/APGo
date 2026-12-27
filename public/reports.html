@@ -1,0 +1,164 @@
+<!doctype html>
+<!--
+  Programmer    : Mr. Ivan Ho Jing Ming, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : reports.html
+  Description   : Screen of reports.js: choose one of the four reports, a period and a route, see the
+                  report on the screen, and print it or save it as a PDF on one A4 page.
+  First Written : 21/12/2026
+  Last Modified : 21/12/2026
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .report-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;
+                  border-bottom: 2px solid var(--brand); padding-bottom: 8px; margin-bottom: 12px; }
+    .report-top .org { color: var(--brand); font-weight: 700; }
+    .filters { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; margin-bottom: 12px; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .summary div { background: #f1f4f9; border-radius: 6px; padding: 8px 10px; }
+    .summary strong { display: block; font-size: 1.3rem; }
+    .report h3 { font-size: 1rem; margin: 16px 0 6px; }
+    .report table td, .report table th { padding: 6px 8px; font-size: .9rem; }
+    .report tfoot td { font-weight: 700; background: #f1f4f9; }
+    .report .bar { width: 70px; height: 8px; }
+    .report .notes { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+    .report .footer { font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px;
+                      margin-top: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+    @media print {
+      @page { size: A4; margin: 14mm; }
+      .report table td, .report table th { padding: 3px 6px; font-size: 9pt; }
+      .summary div, .report tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .bar, .bar i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="no-print">Reports</h1>
+    <p class="subtitle no-print">Choose a report and a period. The report opens below and can be printed or saved as a PDF.</p>
+    <div id="msg" class="message"></div>
+
+    <div class="card" style="margin-bottom:16px">
+      <form class="row" id="form" novalidate>
+        <div class="field">
+          <label for="type">Report</label>
+          <select id="type">
+            <option value="occupancy">Seat occupancy</option>
+            <option value="bookings">Bookings per trip</option>
+            <option value="boarding">Boarding records</option>
+            <option value="peak">Peak travel times</option>
+          </select>
+        </div>
+        <div class="field"><label for="from">From</label><input id="from" type="date"></div>
+        <div class="field"><label for="to">To</label><input id="to" type="date"></div>
+        <div class="field"><label for="route">Route</label><select id="route"><option value="">All routes</option></select></div>
+        <div><button class="btn" type="submit">Show report</button></div>
+      </form>
+    </div>
+
+    <div class="card report" id="report" hidden></div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const user = await APGo.StartPage({ roles: ['A'] });
+      const msg = document.getElementById('msg');
+      const esc = APGo.EscapeHtml;
+      const value = (id) => document.getElementById(id).value;
+
+      // 7 – 11 Dec 2026, or one date.
+      function PeriodText(from, to) {
+        return from === to ? APGo.FormatDate(from) : `${APGo.FormatDate(from)} – ${APGo.FormatDate(to)}`;
+      }
+
+      // One table cell: a number, text, a date, or a bar ({ text, bar }).
+      function Cell(v, i, table) {
+        const num = table.numeric.includes(i) ? ' class="num"' : '';
+        if (v && typeof v === 'object') {
+          return `<td${num} style="white-space:nowrap"><span class="bar${v.bar >= 90 ? ' hi' : ''}"><i style="width:${Math.min(v.bar, 100)}%"></i></span>${esc(v.text)}</td>`;
+        }
+        const text = table.dates.includes(i) && /^\d{4}-\d{2}-\d{2}$/.test(v) ? APGo.FormatDate(v) : v;
+        return `<td${num}>${esc(typeof text === 'number' ? text.toLocaleString() : text)}</td>`;
+      }
+
+      function TableHtml(t) {
+        const head = t.columns.map((c, i) => `<th${t.numeric.includes(i) ? ' class="num"' : ''}>${esc(c)}</th>`).join('');
+        const rows = t.rows.map((r) => `<tr>${r.map((v, i) => Cell(v, i, t)).join('')}</tr>`).join('');
+        const total = t.total
+          ? `<tfoot><tr>${t.total.map((v, i) => `<td${t.numeric.includes(i) ? ' class="num"' : ''}>${esc(typeof v === 'number' ? v.toLocaleString() : v)}</td>`).join('')}</tr></tfoot>`
+          : '';
+        return `${t.heading ? `<h3>${esc(t.heading)}</h3>` : ''}
+          <div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>${total}</table></div>`;
+      }
+
+      // Draws the report in the layout of report design 7.0.8.
+      function Draw(data) {
+        const r = data.report;
+        const f = data.filters;
+        const box = document.getElementById('report');
+        const now = new Date().toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+        box.innerHTML = `
+          <div class="report-top">
+            <div><div class="org">APGo Campus Connect Shuttle · Asia Pacific University</div>
+              <h2 style="margin:4px 0 0">${esc(r.title)}</h2></div>
+            <div style="text-align:right"><div class="muted">Report ${r.number} of 4</div>
+              <div class="no-print" style="margin-top:6px">
+                <button class="btn secondary small" type="button" id="print">Print</button>
+                <button class="btn secondary small" type="button" id="pdf">Save as PDF</button></div></div>
+          </div>
+          <div class="filters"><span><strong>Period</strong> ${esc(PeriodText(f.from, f.to))}</span>
+            <span><strong>Route</strong> ${esc(f.route)}</span><span><strong>Trips</strong> ${f.trips}</span></div>
+          ${r.summary.length ? `<div class="summary">${r.summary.map(([v, l]) => `<div><strong>${esc(typeof v === 'number' ? v.toLocaleString() : v)}</strong>${esc(l)}</div>`).join('')}</div>` : ''}
+          ${data.message ? `<p class="empty">${esc(data.message)}</p>` : r.tables.map(TableHtml).join('')}
+          <div class="notes">${r.notes.map((n) => `<p style="margin:4px 0">${esc(n)}</p>`).join('')}</div>
+          <div class="footer"><span>Generated by reports.js · ${esc(now)} · ${esc(user.firstName)} ${esc(user.lastName)} (${esc(user.role)})</span>
+            <span>For APU shuttle administration only</span></div>`;
+        box.hidden = false;
+      }
+
+      async function ShowReport() {
+        const query = new URLSearchParams({ type: value('type'), from: value('from'), to: value('to'), route: value('route') });
+        try {
+          const data = await APGo.Api(`/api/reports?${query}`);
+          if (!data.report) {
+            document.getElementById('report').hidden = true;
+            return APGo.ShowMessage(msg, data.message, 'info');
+          }
+          APGo.ShowMessage(msg, '');
+          Draw(data);
+        } catch (err) {
+          document.getElementById('report').hidden = true;
+          APGo.ShowMessage(msg, err.message);
+        }
+      }
+
+      // The last 7 days, today included.
+      const today = APGo.TodayIso();
+      const weekAgo = new Date(Date.now() - 6 * 864e5).toLocaleDateString('en-CA');
+      document.getElementById('from').value = weekAgo;
+      document.getElementById('to').value = today;
+      try {
+        const { routes } = await APGo.Api('/api/reports/routes');
+        for (const r of routes) document.getElementById('route').add(new Option(r.name, r.id));
+      } catch (err) {
+        APGo.ShowMessage(msg, err.message);
+      }
+
+      document.getElementById('form').addEventListener('submit', (e) => { e.preventDefault(); ShowReport(); });
+      document.getElementById('report').addEventListener('click', (e) => {
+        if (e.target.id === 'print') window.print();
+        // The browser's print window saves a PDF: choose "Save as PDF" as the printer.
+        if (e.target.id === 'pdf') {
+          APGo.ShowMessage(msg, 'In the print window, choose "Save as PDF" as the printer, then select Save.', 'info');
+          window.print();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!doctype html>
+<!--
+  Programmer    : Mr. Ivan Ho Jing Ming, G R O U P, Asia Pacific University of Technology & Innovation (APU)
+  Program Name  : view_reservations.html
+  Description   : Screen of view_reservations.js: every booking with filters for trip date, route and
+                  status, a search, View for the full details, pages of 20, and print.
+  First Written : 21/12/2026
+  Last Modified : 21/12/2026
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>All bookings – APGo</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .kv th { width: 34%; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+    .pager { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>All bookings</h1>
+    <p class="subtitle">Every seat reservation made by students. Filter by date, route or status, or search for one student.</p>
+    <div id="msg" class="message"></div>
+
+    <div class="card" style="margin-bottom:16px">
+      <form id="filter" novalidate>
+        <div class="row">
+          <div class="field"><label for="from">From</label><input id="from" type="date"></div>
+          <div class="field"><label for="to">To</label><input id="to" type="date"></div>
+          <div class="field"><label for="route">Route</label><select id="route"><option value="">All routes</option></select></div>
+          <div class="field">
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="">All statuses</option>
+              <option>Upcoming</option><option>Boarded</option><option>Not boarded</option>
+              <option>Cancelled</option><option>Trip cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div class="field"><label for="q">Search</label><input id="q" placeholder="Reference, student name or TP number" autocomplete="off"></div>
+          <div>
+            <button class="btn" type="submit">Show bookings</button>
+            <button class="btn secondary" type="button" id="print">Print</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" id="details" style="margin-bottom:16px" hidden></div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reference</th><th>Student</th><th>TP number</th><th>Trip</th><th>Route</th><th class="num">Seat</th><th>Status</th><th class="no-print"></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden></p>
+      <div class="pager no-print">
+        <span class="muted" id="count"></span>
+        <span>
+          <button class="btn small secondary" type="button" id="prev">← Previous</button>
+          <button class="btn small secondary" type="button" id="next">Next →</button>
+        </span>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await APGo.StartPage({ roles: ['A'] });
+      const msg = document.getElementById('msg');
+      const esc = APGo.EscapeHtml;
+      const value = (id) => document.getElementById(id).value;
+      let page = 1;
+
+      // Fri, 11 Dec · 07:30
+      function TripText(t) {
+        return `${APGo.FormatDate(t.date).replace(/ \d{4}$/, '')} · ${t.time}`;
+      }
+
+      // One row of the booking list.
+      function BookingRow(b) {
+        return `<tr>
+          <td><strong>${esc(b.ref)}</strong></td>
+          <td>${esc(b.student)}</td>
+          <td>${esc(b.tpNumber)}</td>
+          <td style="white-space:nowrap">${esc(TripText(b.trip))}</td>
+          <td>${esc(b.trip.routeName)}</td>
+          <td class="num">${b.seat}</td>
+          <td>${APGo.StatusBadge(b.status)}</td>
+          <td class="no-print"><button class="btn small secondary" type="button" data-ref="${esc(b.ref)}">View</button></td>
+        </tr>`;
+      }
+
+      async function LoadBookings() {
+        const query = new URLSearchParams({
+          from: value('from'), to: value('to'), route: value('route'), status: value('status'),
+          q: value('q').trim(), page,
+        });
+        try {
+          const data = await APGo.Api(`/api/view_reservations?${query}`);
+          page = data.page;
+          document.getElementById('rows').innerHTML = data.bookings.map(BookingRow).join('');
+          const empty = document.getElementById('empty');
+          empty.textContent = data.message;
+          empty.hidden = !data.message;
+          const first = (data.page - 1) * data.pageSize + 1;
+          document.getElementById('count').textContent = data.total
+            ? `Showing ${first}–${first + data.bookings.length - 1} of ${data.total} bookings` : '';
+          document.getElementById('prev').disabled = data.page <= 1;
+          document.getElementById('next').disabled = data.page >= data.pages;
+          APGo.ShowMessage(msg, '');
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+      }
+
+      // View: every detail of one booking, above the list.
+      async function ShowDetails(ref) {
+        const box = document.getElementById('details');
+        try {
+          const { booking: b } = await APGo.Api(`/api/view_reservations/${encodeURIComponent(ref)}`);
+          box.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2 style="margin:0">Booking ${esc(b.ref)}</h2>
+              <span>${APGo.StatusBadge(b.status)} <button class="btn small secondary no-print" type="button" id="close">Close</button></span>
+            </div>
+            <table class="kv" style="margin-top:12px">
+              <tr><th>Student</th><td>${esc(b.student)} (${esc(b.studentId)}) · ${esc(b.tpNumber)}</td></tr>
+              <tr><th>Email id</th><td>${esc(b.email)}</td></tr>
+              <tr><th>Contact number</th><td>${esc(b.contact || '–')}</td></tr>
+              <tr><th>Trip</th><td>${esc(b.trip.id)} · ${esc(APGo.FormatDate(b.trip.date))} · ${esc(b.trip.time)}</td></tr>
+              <tr><th>Route and bus</th><td>${esc(b.trip.routeName)} · ${esc(b.busPlate)}</td></tr>
+              <tr><th>Seat</th><td><strong>${b.seat}</strong></td></tr>
+              <tr><th>Booked at</th><td>${esc(b.bookedAt)}</td></tr>
+              <tr><th>Boarded at</th><td>${esc(b.boardedAt || '–')}</td></tr>
+            </table>`;
+          box.hidden = false;
+          box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {
+          APGo.ShowMessage(msg, err.message);
+        }
+      }
+
+      try {
+        const { routes } = await APGo.Api('/api/view_reservations/routes');
+        for (const r of routes) document.getElementById('route').add(new Option(r.name, r.id));
+      } catch (err) {
+        APGo.ShowMessage(msg, err.message);
+      }
+
+      document.getElementById('filter').addEventListener('submit', (e) => {
+        e.preventDefault();
+        page = 1;
+        LoadBookings();
+      });
+      document.getElementById('prev').addEventListener('click', () => { page -= 1; LoadBookings(); });
+      document.getElementById('next').addEventListener('click', () => { page += 1; LoadBookings(); });
+      document.getElementById('print').addEventListener('click', () => window.print());
+      document.getElementById('rows').addEventListener('click', (e) => {
+        const button = e.target.closest('button[data-ref]');
+        if (button) ShowDetails(button.dataset.ref);
+      });
+      document.getElementById('details').addEventListener('click', (e) => {
+        if (e.target.id === 'close') document.getElementById('details').hidden = true;
+      });
+      LoadBookings();
+    })();
+  </script>
+</body>
+</html>
